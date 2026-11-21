@@ -82,7 +82,7 @@ setup() {
   # exceptions: each skips rather than dangles when the checkout is absent. So does
   # the runner's `changed`, which adds unit when that checkout has changes.
   offenders="$(grep -vF -e 'self-containment.test.bats' -e 'core-refs.test.bats' -e 'forks.test.bats' \
-                        -e 'test-discipline.test.bats' -e 'review-scope.test.bats' \
+                        -e 'test-discipline.test.bats' -e 'core-version-skew.test.bats' -e 'review-scope.test.bats' \
                         -e 'scripts/test-foundation.sh' <<<"$hits" || true)"
   [ -z "$offenders" ] || { echo "spine-platform-swift reference(s) to the core tree:"; echo "$offenders"; return 1; }
   # The self-exclusion is otherwise unbounded — a violation added to this file
