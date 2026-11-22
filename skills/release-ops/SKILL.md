@@ -1,6 +1,6 @@
 ---
 name: release-ops
-description: "Use when a spine-toolkit methodology skill (ops-risks / feature-requirements / feature-estimation) resolves topic release ops for an Apple project — App Store / TestFlight review, push transport (APNs), crash reporting, Keychain-backed secure storage, transport security, VoiceOver/Dynamic Type accessibility specifics, and the release-review estimation buffer."
+description: "Use when a spine-toolkit methodology skill (feature-requirements / feature-estimation, or ops-risks on finding a release-settings risk) resolves topic release ops for an Apple project — App Store / TestFlight review, push transport (APNs), crash reporting, Keychain-backed secure storage, transport security, VoiceOver/Dynamic Type accessibility specifics, and the release-review estimation buffer."
 ---
 
 # Release Ops
