@@ -101,7 +101,7 @@ Consult the appropriate skill based on the architecture in use:
 - `spine-toolkit:feature-requirements` — Research-stage skill: extracts Primary vs Secondary requirements, compiles designer/backend questions, lists known unknowns; produces the `## Requirements` section in Research.md
 - `spine-toolkit:feature-landscape` — Research-stage skill: entity graph + layer map + integration points + work-items decomposition; produces the `## Landscape` section in Research.md; the work-items list seeds Plan.md per-phase action items
 - `spine-toolkit:feature-estimation` — Plan-stage skill: converts work-items into a calibrated day range via feature-type defaults, selective PERT, scope-aware additive risk deltas, confidence/maturity labels, delivery-calendar conversion, optional overrides from the project config's `## EstimationDeltas`, and named scenarios; produces the `## Estimation` section in Plan.md; in AI-assisted projects it also derives an AI-assisted range (Low-confidence until calibrated)
-- `spine-toolkit:ops-checklist` — produced by swift-validator as a separate `OpsChecklist.md` artifact; the architect should be aware of which checklist items will need to be Applicable for the proposed design so feature flag, analytics, deep link, offline behavior, etc. are explicit in the proposed design, not afterthoughts at Validation
+- `spine-toolkit:ops-risks` — apply its `## Plan`: the proof of each risk the design triggers goes into a phase.
 - `spine-toolkit:task-new`, `spine-toolkit:task-move` — task lifecycle management
 
 ## Related Agents (spine-platform-swift)

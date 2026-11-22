@@ -1,6 +1,6 @@
 ---
 name: release-ops
-description: "Use when a spine-toolkit methodology skill (ops-checklist / feature-requirements / feature-estimation) resolves topic release ops for an Apple project — App Store / TestFlight review, push transport (APNs), crash reporting, Keychain-backed secure storage, transport security, VoiceOver/Dynamic Type accessibility specifics, and the release-review estimation buffer."
+description: "Use when a spine-toolkit methodology skill (ops-risks / feature-requirements / feature-estimation) resolves topic release ops for an Apple project — App Store / TestFlight review, push transport (APNs), crash reporting, Keychain-backed secure storage, transport security, VoiceOver/Dynamic Type accessibility specifics, and the release-review estimation buffer."
 ---
 
 # Release Ops
@@ -61,7 +61,7 @@ without its symbols produces unsymbolicated, useless crash reports.
 - Secrets (tokens, credentials) live in the Keychain, never `UserDefaults` — `UserDefaults` is an
   unencrypted plist on disk.
 - App Transport Security (ATS) is on by default; a cleartext (`NSAllowsArbitraryLoads`) exception
-  needs a documented reason in the ops checklist, not a blanket entry in `Info.plist`.
+  needs a documented reason, not a blanket entry in `Info.plist`.
 - Certificate pinning: pin the public key (SPKI hash) in the `URLSession` delegate's
   `urlSession(_:didReceive:completionHandler:)`, not the leaf certificate, so a CA-signed renewal
   doesn't break the pin.

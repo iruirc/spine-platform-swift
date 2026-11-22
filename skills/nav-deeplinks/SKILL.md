@@ -19,7 +19,7 @@ Router) or `arch-tca` (state mutation).
 > - `arch-swiftui-navigation` — how a parsed `Route` mutates `NavigationPath` / tab selection
 > - `arch-tca` — deep link as a state-mutating action (`StackState`/`@Presents`)
 > - `spine-toolkit:feature-requirements` — design-time: is a deep-link entry needed, reset-vs-preserve policy
-> - `spine-toolkit:ops-checklist` — validation-time: entitlements/AASA/link registration verified
+> - `spine-toolkit:ops-risks` — Review: a changed registered route is its `contract` risk, proved by a test that the previous links still work
 > - `di-composition-root` — where `DeepLinkRouter` is wired and given the "graph ready" signal
 
 ## When To Load The Reference
