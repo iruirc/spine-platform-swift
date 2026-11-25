@@ -98,8 +98,14 @@ setup() {
 @test "a re-run carries a green module from a phase or an earlier Validation, and leaves reach lines to Review" {
   grep -qF 'carried <sha> (phase <N>)' "$V" || { echo "no phase source"; return 1; }
   grep -qF 'carried <sha> (validation)' "$V" || { echo "no validation source"; return 1; }
-  grep -qF 'ran:' "$V" || { echo "no ran: line"; return 1; }
+  grep -qF 'ran: <repository> <module> HEAD <sha> tests <N> result "<result line>" log phase-evidence/phase-<id>/<module>.log' "$V" || { echo "no ran: line"; return 1; }
+  grep -qF '`Executed <N>` where `tests <N>` stands in a line written before that form' "$V" || { echo "the old ran: form is not read"; return 1; }
   grep -qF 'A line of class `reach` is not a finding: leave it for Review.' "$V" || { echo "reach lines are not left for Review"; return 1; }
+}
+
+@test "the Tests count sums the result lines of the run and names them through the skill" {
+  grep -qF 'the sum of its result lines, as `test-frameworks` names them' "$V" || { echo "the Tests count is not the sum of the result lines"; return 1; }
+  ! grep -qF 'never a sum of every result line' "$V" || { echo "the old wording contradicts core"; return 1; }
 }
 
 @test "PASSED_WITH_FLAKES names the failures rather than hiding them" {
