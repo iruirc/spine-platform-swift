@@ -51,14 +51,32 @@ table_rows() {
   done < <(h2s "$SKILL")
 }
 
-@test "every framework section carries all seven subsections" {
+@test "every framework section carries all eight subsections" {
   while IFS= read -r v; do
     [ -n "$v" ] || continue
     body="$(awk -v h="## $v" '$0==h{f=1;next} f&&/^## /{exit} f' "$SKILL")"
-    for sub in Declaration Assertions Lifecycle Parameterization Async "Failure output" Setup; do
+    for sub in Declaration Assertions Lifecycle Parameterization Async "Failure output" "Result line" Setup; do
       grep -qxF "### $sub" <<<"$body" || { echo "## $v has no '### $sub'"; return 1; }
     done
   done < <(axis_values tests)
+}
+
+# The body of one ### subsection inside one ## section.
+subsection() { # $1 = H2 title, $2 = H3 title
+  awk -v h2="## $1" -v h3="### $2" '$0==h2{a=1;next} a&&/^## /{exit} a&&$0==h3{f=1;next} f&&/^###? /{exit} f' "$SKILL"
+}
+
+@test "each framework names its result line and where its count stands" {
+  x="$(subsection XCTest 'Result line')"
+  grep -qF 'Executed N tests, with M failures' <<<"$x" || { echo "XCTest: no summary form"; return 1; }
+  grep -qF 'the last' <<<"$x" || { echo "XCTest: does not say the last Executed line is the run's"; return 1; }
+  s="$(subsection 'Swift Testing' 'Result line')"
+  grep -qF 'Test run with N tests in K suites' <<<"$s" || { echo "Swift Testing: no summary form"; return 1; }
+  grep -qF 'tests, not suites' <<<"$s" || { echo "Swift Testing: count is ambiguous"; return 1; }
+  grep -qF 'zero-width space' <<<"$s" || { echo "Swift Testing: quote start not given"; return 1; }
+  grep -qF 'Executed 0 tests' <<<"$s" || { echo "Swift Testing: mixed swift test output not covered"; return 1; }
+  q="$(subsection 'Quick+Nimble' 'Result line')"
+  grep -qF 'XCTest' <<<"$q" || { echo "Quick+Nimble: does not defer to XCTest"; return 1; }
 }
 
 @test "the skill lists the surfaces that force a framework" {

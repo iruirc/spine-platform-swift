@@ -90,6 +90,15 @@ Test Case '-[AppTests.CheckoutServiceTests test_submit]' failed (0.081 seconds).
 
 The path is absolute, the line has no column, and the test is named `-[Target.Suite method]`.
 
+### Result line
+
+```text
+	 Executed N tests, with M failures (U unexpected) in 0.081 (0.081) seconds
+```
+
+The count is the number after `Executed`. A run prints one such line per suite and one for the whole
+run; the run's result line is the last of them.
+
 ### Setup
 
 Nothing to add: XCTest ships with the toolchain. The tests live in the Xcode test target, or in
@@ -159,6 +168,18 @@ a column, the issue line may begin with a zero-width space before the `✘` (mat
 start of the line), and none of this appears as `Test Case '…' failed` or in `Executed N tests, with
 M failures` — that summary counts XCTest only. A parameterized case names its argument in the line.
 
+### Result line
+
+```text
+✔ Test run with N tests in K suites passed after 0.381 seconds.
+```
+
+The count is of tests, not suites: `N`. A zero-width space may precede the `✔`, as on an issue line,
+so the line is found by the mark `Test run with` and quoted from the `✔` on. A `swift test` log also
+holds XCTest's summary, because the package runs both libraries. When that line reads
+`Executed 0 tests`, the run held no XCTest tests and the line is not a result line of it; when it
+counts tests, both summaries are result lines of the run, and the run's count is their sum.
+
 ### Setup
 
 Nothing to add: the testing library ships with the toolchain (Xcode 16 and later). A target may hold
@@ -224,6 +245,10 @@ Through XCTest's channel, because that is what Quick runs on:
 
 The test name is the example path — `describe`, `context` and `it` strings joined — and the message
 is Nimble's. Nothing extra has to be parsed for this value.
+
+### Result line
+
+Quick runs on XCTest, so the run's result line is XCTest's: the last `Executed N tests` line.
 
 ### Setup
 
