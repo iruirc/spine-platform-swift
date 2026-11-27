@@ -165,3 +165,22 @@ PY
     grep -qF 'a slug with no `/` or spaces' <<<"$r" || { echo "$(basename "$f"): no slug rule"; return 1; }
   done
 }
+
+# evidence.sh exits 2 on a ## Redact line that does not parse, on no project config and on an evidence
+# dir with no task folder above it. Read as a usage error, that exit sent the validator to "A core
+# script or flag that is not there" and the user to restart the session instead of fixing the config.
+@test "rule 4 says an evidence.sh exit 2 about the config is a configuration error, not an older core" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    r="$(grep '^4\. \*\*Full logs' "$f")"
+    grep -qF 'An `evidence.sh` exit 2 whose message names `## Redact`, the project config or the task folder is a configuration error: the step fails with that message; it is not an older core, and "A core script or flag that is not there" does not apply.' <<<"$r" \
+      || { echo "$(basename "$f"): no configuration-error rule"; return 1; }
+  done
+}
+
+# A bare `evidence.sh raw` or `evidence.sh keep-image` runs from the project root, where there is none.
+@test "every evidence.sh raw and keep-image command is written from the core root" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    ! grep -oE '`[^`]*evidence\.sh (raw|keep-image)[^`]*`' "$f" | grep -vqF '`<core root>/scripts/evidence.sh ' \
+      || { echo "$(basename "$f"): $(grep -oE '`[^`]*evidence\.sh (raw|keep-image)[^`]*`' "$f" | grep -vF '`<core root>/scripts/')"; return 1; }
+  done
+}
