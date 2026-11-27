@@ -87,3 +87,57 @@ setup() {
     ! grep -qF 'the path of the copied log' "$f" || { echo "$(basename "$f"): names the copied log"; return 1; }
   done
 }
+
+# A --match that is anchored, or that counts only "tests", keeps no line: `Executed 1 test` and the
+# tab that leads XCTest's summary slipped through, and the Swift Testing issue lines were never asked
+# for. Each regex rule 4 documents is applied to the lines test-frameworks shows.
+@test "every --match of rule 4 keeps the result and failure lines test-frameworks shows" {
+  T="$ROOT/skills/test-frameworks/SKILL.md"
+  run python3 -I - "$ROOT/agents/swift-validator.md" "$T" <<'PY'
+import re, sys
+rule = next(l for l in open(sys.argv[1], encoding="utf-8") if l.startswith("4. **Full logs"))
+skill = open(sys.argv[2], encoding="utf-8").read()
+regexes = re.findall(r"--match '([^']+)'", rule)
+ZW = "\u200b"
+# (line, shown in test-frameworks?) The leading tab and zero-width space are as the skill describes.
+samples = [
+    "\t Executed 1 test, with 1 failure (0 unexpected) in 0.081 (0.081) seconds",
+    "\t Executed 12 tests, with 0 failures (0 unexpected) in 0.081 (0.081) seconds",
+    "✔ Test run with N tests in K suites passed after 0.381 seconds.".replace("N", "3"),
+    "✔ Test run with 1 test in 1 suite passed after 0.001 seconds.",
+    "✘ Test run with 2 tests in 0 suites failed after 0.001 seconds with 2 issues.",
+    ZW + "✘ Test submit_emptyCart_throwsEmptyCartError() recorded an issue at CheckoutServiceTests.swift:6:5: Expectation failed: sut.total == 2",
+    "↳ sut.total == 2 → false",
+    "Test Case '-[AppTests.CheckoutServiceTests test_submit]' failed (0.081 seconds).",
+    "/path/to/CheckoutServiceTests.swift:16: error: -[AppTests.CheckoutServiceTests test_submit] : XCTAssertEqual failed: (\"1\") is not equal to (\"2\")",
+    "** BUILD FAILED **",
+    "** TEST FAILED **",
+]
+bad = []
+for line in samples:
+    shown = line.lstrip("\t " + ZW)
+    if not any(m in skill for m in (shown, shown.replace("3 tests", "N tests"))) and not line.startswith("**") \
+       and "1 test in 1 suite" not in line and "Executed 12 tests" not in line:
+        bad.append("sample not in test-frameworks: " + line)
+    if not any(re.search(r, line) for r in regexes):
+        bad.append("no --match keeps: " + line)
+for r in regexes:
+    if not any(re.search(r, l) for l in samples):
+        bad.append("--match keeps no sample: " + r)
+for need in ("Executed", "Test run with", "Test Case", "✘", "↳", "error:", "BUILD FAILED", "TEST FAILED"):
+    if not any(need in r for r in regexes):
+        bad.append("no --match for " + need)
+if any(r.startswith("^") for r in regexes):
+    bad.append("an anchored --match")
+print("\n".join(bad))
+sys.exit(1 if bad else 0)
+PY
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "a screenshot is saved into the raw/ that evidence.sh raw prints, never one made by hand" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    grep -qF 'evidence.sh raw validation-evidence/<timestamp>/' "$f" || { echo "$(basename "$f"): no evidence.sh raw"; return 1; }
+    ! grep -qF 'saved into `validation-evidence/<timestamp>/raw/`' "$f" || { echo "$(basename "$f"): a raw/ made by hand"; return 1; }
+  done
+}
