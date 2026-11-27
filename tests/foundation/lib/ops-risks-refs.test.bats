@@ -19,6 +19,7 @@ setup() {
     || { echo "swift-architect.md does not apply spine-toolkit:ops-risks with ## Plan"; return 1; }
 }
 
-@test "the toolkit floor is 2.46.0" {
-  grep -qF '">=2.46.0 <3"' "$ROOT/.claude-plugin/plugin.json"
+# 2.51.0 ships scripts/evidence.sh, which swift-validator keeps its logs through.
+@test "the toolkit floor is 2.51.0" {
+  grep -qF '">=2.51.0 <3"' "$ROOT/.claude-plugin/plugin.json"
 }

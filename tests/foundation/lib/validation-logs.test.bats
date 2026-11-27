@@ -39,7 +39,7 @@ setup() {
 
 # Open items after 2.29.0: Validation.md linked logs in the temporary folder long-run.sh writes to
 # (/var/folders/…/long-run.*), gone after the session; one run kept its own validation-evidence/.
-# The logs Validation.md names are copied into the task folder, one subfolder per run.
+# The logs Validation.md names are kept in the task folder, one subfolder per run.
 @test "every validator keeps the logs Validation.md names in the task folder" {
   for f in "$ROOT"/agents/*-validator.md; do
     grep -qF 'validation-evidence/<timestamp>/' "$f" || { echo "$(basename "$f"): no evidence folder"; return 1; }
@@ -50,10 +50,40 @@ setup() {
 # Final review: Validation.md moves with its task (ACTIVE to DONE) and into _archive/, so a path to
 # the copy from the project root or from the file itself breaks; the template sections named the
 # temporary log.
-@test "every validator names the copy by its path relative to the task folder" {
+@test "every validator names the excerpt by its path relative to the task folder" {
   for f in "$ROOT"/agents/*-validator.md; do
     grep -qF 'relative to the task folder' "$f" || { echo "$(basename "$f"): no path form"; return 1; }
-    n="$(grep -c 'the path of the copied log' "$f")"
-    [ "$n" -ge 2 ] || { echo "$(basename "$f"): $n template lines name the copied log"; return 1; }
+    n="$(grep -c 'the path of the log excerpt' "$f")"
+    [ "$n" -ge 2 ] || { echo "$(basename "$f"): $n template lines name the log excerpt"; return 1; }
+  done
+}
+
+# A validator copied every log into validation-evidence/ and redacted only what it wrote to
+# Validation.md, so the copy went into history unscrubbed. spine-toolkit 2.51.0 ships
+# scripts/evidence.sh: `keep` puts the raw log into a git-ignored raw/ and writes a scrubbed excerpt
+# beside it; `keep-image` moves a viewed screenshot out of raw/.
+@test "every validator keeps its logs through evidence.sh" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    grep -qF 'evidence.sh keep ' "$f" || { echo "$(basename "$f"): no evidence.sh keep"; return 1; }
+    grep -qF 'keep-image' "$f" || { echo "$(basename "$f"): no keep-image"; return 1; }
+    grep -qF -- '--match' "$f" || { echo "$(basename "$f"): no --match"; return 1; }
+    grep -qF 'Test run with' "$f" || { echo "$(basename "$f"): no Swift Testing result line"; return 1; }
+    grep -qF 'Validation.md` quotes only the excerpt, never `raw/`' "$f" || { echo "$(basename "$f"): no excerpt-only rule"; return 1; }
+    grep -qF 'viewed: no secrets on screen' "$f" || { echo "$(basename "$f"): no viewed line"; return 1; }
+    grep -qF 'Logs kept through `evidence.sh keep`; screenshots through `keep-image` after viewing' "$f" \
+      || { echo "$(basename "$f"): no checklist line"; return 1; }
+  done
+}
+
+@test "no validator redacts only Validation.md" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    ! grep -qF 'before writing to `Validation.md`' "$f" || { echo "$(basename "$f"): still redacts Validation.md only"; return 1; }
+    ! grep -qF 'copy each log' "$f" || { echo "$(basename "$f"): still copies the raw log"; return 1; }
+  done
+}
+
+@test "no validator names a log's raw copy in its own words, only the excerpt" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    ! grep -qF 'the path of the copied log' "$f" || { echo "$(basename "$f"): names the copied log"; return 1; }
   done
 }

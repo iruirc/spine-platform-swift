@@ -114,9 +114,10 @@ setup() {
   grep -qF 'PASSED_WITH_FLAKES names the failures rather than hiding them' <<<"$rule2" || { echo "rule 2 has no such phrase"; return 1; }
 }
 
-@test "the toolkit floor is 2.46.0" {
-  grep -qF '{ "name": "spine-toolkit", "version": ">=2.46.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
-    || { echo "the spine-toolkit floor is not >=2.46.0 <3"; return 1; }
+# 2.51.0 ships scripts/evidence.sh, which swift-validator keeps its logs through.
+@test "the toolkit floor is 2.51.0" {
+  grep -qF '{ "name": "spine-toolkit", "version": ">=2.51.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
+    || { echo "the spine-toolkit floor is not >=2.51.0 <3"; return 1; }
 }
 
 @test "PASSED allows the known failures outside the task, PASSED_WITH_FLAKES needs a flake with no entry" {
