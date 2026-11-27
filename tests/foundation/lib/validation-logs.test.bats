@@ -137,7 +137,19 @@ PY
 
 @test "a screenshot is saved into the raw/ that evidence.sh raw prints, never one made by hand" {
   for f in "$ROOT"/agents/*-validator.md; do
-    grep -qF 'evidence.sh raw validation-evidence/<timestamp>/' "$f" || { echo "$(basename "$f"): no evidence.sh raw"; return 1; }
+    grep -qF 'evidence.sh raw <task_path>/validation-evidence/<timestamp>/' "$f" || { echo "$(basename "$f"): no evidence.sh raw"; return 1; }
     ! grep -qF 'saved into `validation-evidence/<timestamp>/raw/`' "$f" || { echo "$(basename "$f"): a raw/ made by hand"; return 1; }
+  done
+}
+
+# The validator runs from the project root, where a relative validation-evidence/ has no Task.md above
+# it and evidence.sh exits 2: every evidence.sh command takes its evidence dir from task_path.
+@test "no evidence.sh command takes a relative validation-evidence/ argument" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    grep -qF 'evidence.sh keep <log> <task_path>/validation-evidence/<timestamp>/' "$f" || { echo "$(basename "$f"): keep has no task_path"; return 1; }
+    grep -qF 'evidence.sh keep-image <task_path>/validation-evidence/<timestamp>/raw/<image> <task_path>/validation-evidence/<timestamp>/' "$f" \
+      || { echo "$(basename "$f"): keep-image has no task_path"; return 1; }
+    ! grep -oE 'evidence\.sh[^`]*`' "$f" | grep -qE '(^|[ `])validation-evidence/|(^|[ `])phase-evidence/' \
+      || { echo "$(basename "$f"): an evidence.sh command with a relative evidence dir"; return 1; }
   done
 }
