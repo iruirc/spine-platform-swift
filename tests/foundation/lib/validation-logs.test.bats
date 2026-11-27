@@ -153,3 +153,15 @@ PY
       || { echo "$(basename "$f"): an evidence.sh command with a relative evidence dir"; return 1; }
   done
 }
+
+# Spec section 5: what a driver's `logs` returns and a crash log are tool output too; they go through
+# `keep` and Validation.md quotes the excerpt.
+@test "rule 4 keeps a device or simulator log the run quotes through evidence.sh keep" {
+  for f in "$ROOT"/agents/*-validator.md; do
+    r="$(grep '^4\. \*\*Full logs' "$f")"
+    grep -qF "A device or simulator log the run quotes" <<<"$r" || { echo "$(basename "$f"): no device log rule"; return 1; }
+    grep -qF "what a driver's \`logs\` returns, or a crash log" <<<"$r" || { echo "$(basename "$f"): no logs/crash log"; return 1; }
+    grep -qF 'evidence.sh keep <file> <task_path>/validation-evidence/<timestamp>/ --name <slug>' <<<"$r" || { echo "$(basename "$f"): no keep <file> form"; return 1; }
+    grep -qF 'a slug with no `/` or spaces' <<<"$r" || { echo "$(basename "$f"): no slug rule"; return 1; }
+  done
+}
