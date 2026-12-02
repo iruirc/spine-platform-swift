@@ -175,7 +175,7 @@ back against `## Axes`, so a localized option label resolves nothing.
 
 ## What this skill does NOT do
 
-- Does NOT create or rename the project config, `CLAUDE.md`, `Tasks/` or `Docs/` — that is `spine-toolkit:setup`.
+- Does NOT create or rename the project config, `CLAUDE.md`, the task root or `Docs/` — that is `spine-toolkit:setup`.
 - Does NOT write `[LANG]`, `[WORKFLOW_MODE]`, `[PROGRESS]`, `## Platform` or `## Agents`.
 - Does NOT create an Xcode project, `Package.swift`, sources, `.swiftlint.yml`, or `README.md` — that is `@spine-platform-swift:swift-init`.
 - Does NOT modify Swift code or existing project configs (Info.plist, Build Settings).

@@ -83,16 +83,16 @@ Platforms as a comma-separated list, e.g. ios=17.0,macos=14.0:
 Test framework this workspace is generated with — its packages, and the apps it creates: [swift-testing (default) | xctest | quick-nimble]
 
 ## qa_tasks_enabled
-Provision a shared Tasks/ folder in the workspace root (beside the app and package repos)? (Y/N, default Y)
+Provision a shared task root in the workspace (beside the app and package repos)? (Y/N, default Y)
 
 ## qa_tasks_mode
-How should Tasks/ be created? [sibling = mkdir + git init in the workspace root (default) | path = same, but at a custom relative path | symlink = ln -s to an external folder]
+How should the task root be created? [sibling = mkdir + git init in the workspace root (default) | path = same, but at a custom relative path | symlink = ln -s to an external folder]
 
 ## qa_tasks_path
-Tasks/ directory path (relative to the workspace root, default ./Tasks):
+Task root directory path (relative to the workspace root, default ./Tasks):
 
 ## qa_tasks_symlink_target
-Symlink target for Tasks/ (absolute, or relative to the workspace root and allowed to contain .., e.g. ../../Tasks):
+Symlink target for the task root (absolute, or relative to the workspace root and allowed to contain .., e.g. ../../Tasks):
 
 ## qa_docs_enabled
 Provision a shared Docs/ folder in the workspace root (beside the app and package repos)? (Y/N, default Y)

@@ -223,7 +223,7 @@ The **very first line** of `Review.md` MUST be exactly one of:
 [REVIEW_STATUS] = DISCUSSION
 ```
 
-This field is a hard contract with `spine-toolkit:workflow-review` and the orchestrator: `spine-toolkit:workflow-review` reads it for auto-move (APPROVED → `Tasks/DONE/`), and other workflows (`spine-toolkit:workflow-feature`, `spine-toolkit:workflow-bug`, `spine-toolkit:workflow-refactor`, `spine-toolkit:workflow-test`) treat it as the canonical verdict from a final review.
+This field is a hard contract with `spine-toolkit:workflow-review` and the orchestrator: `spine-toolkit:workflow-review` reads it for auto-move (APPROVED → `<Tasks>/DONE/`; `<Tasks>` is the task root, defined by the task-settings convention of `spine-toolkit`), and other workflows (`spine-toolkit:workflow-feature`, `spine-toolkit:workflow-bug`, `spine-toolkit:workflow-refactor`, `spine-toolkit:workflow-test`) treat it as the canonical verdict from a final review.
 
 Rules:
 - No content (preface, blank line, code fence, heading) before the status line — it must be byte-position 0 of the file.

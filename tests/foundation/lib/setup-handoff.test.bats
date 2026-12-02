@@ -88,8 +88,8 @@ step_row() { grep -E "^\| $1 \|" "$WS"; }
   [ -z "$hits" ] || { echo "$hits"; return 1; }
 }
 
-@test "swift-init leaves Tasks/ to setup" {
-  grep -qF -- '- A `Tasks/` folder' "$INIT" || { echo "What NOT to Generate does not name Tasks/"; return 1; }
+@test "swift-init leaves the task root to setup" {
+  grep -qF -- '- The task root' "$INIT" || { echo "What NOT to Generate does not name the task root"; return 1; }
   ! grep -qF 'subfolders `TODO/`, `ACTIVE/`, `DONE/`' "$INIT"
 }
 

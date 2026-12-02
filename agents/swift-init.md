@@ -81,7 +81,7 @@ swift-init [--no-prompt]
 - **No flags** → existing interactive Q&A unchanged.
 - **`--no-prompt` without all decision-flags** → apply per-platform defaults (selected via `--platform=` value) and proceed without Q&A. **`--platform=` is required when `--no-prompt` is set**; if absent, exit 2 with error "platform is required when --no-prompt is set".
 - **Flags present without `--no-prompt`** → flags act as Q&A defaults but Q&A still runs for missing decisions (legacy compat).
-- **`--lang`, `--mode`, `--progress`, `--tasks`, `--docs-map`, `--directions`** → never asked by this agent: each goes unread into the same-named field of `spine-toolkit:setup`'s `## Input` (`--docs-map` into `docs_map`, `--directions` into `directions`). Absent in an interactive run → the field is left out and setup asks, as it would anyway. Absent under `--no-prompt` → `en`, `manual`, `normal`, `skip`, `skip`, `skip`, by the same rule that gives `--no-prompt` its stack defaults. `workspace-init` passes `--tasks=skip`: a workspace keeps one shared `Tasks/` beside its repos.
+- **`--lang`, `--mode`, `--progress`, `--tasks`, `--docs-map`, `--directions`** → never asked by this agent: each goes unread into the same-named field of `spine-toolkit:setup`'s `## Input` (`--docs-map` into `docs_map`, `--directions` into `directions`). Absent in an interactive run → the field is left out and setup asks, as it would anyway. Absent under `--no-prompt` → `en`, `manual`, `normal`, `skip`, `skip`, `skip`, by the same rule that gives `--no-prompt` its stack defaults. `workspace-init` passes `--tasks=skip`: a workspace keeps one shared task root beside its repos.
 - **`--main-target-name=<name>`** → overrides the auto-derived project / main-target / `.xcodeproj` name. When present: `project.yml` `name:` field, the single app target name, the scheme name, and the resulting `<name>.xcodeproj` all use `<name>` verbatim. When absent: fall back to the basename of `<output-dir>` (or the basename of `cwd` if no output-dir is supplied) for both target name and `.xcodeproj`. `workspace-init` passes this flag set to `apps.<platform>.repo` so multiple platform-specific app repos within one workspace do not collide on the same `.xcodeproj` filename when opened side-by-side in Xcode.
 - **`--architecture=mvvm-coordinator`** → a retired synonym of `mvvm`, still accepted because existing `workspace.yml` files carry it. It scaffolds exactly what `mvvm` does: navigation follows `--ui-framework`.
 - **Output dir** defaults to `cwd` per existing behavior.
@@ -271,7 +271,7 @@ If any grep matches outside `DI/AppDependencyContainer.swift` or `DI/Registratio
 - Fastlane
 - Third-party dependencies (Alamofire, Kingfisher, SnapKit, etc.)
 - Git repo initialization (do not run `git init`) — assume the user handles VCS
-- A `Tasks/` folder — `spine-toolkit:setup` creates it when the user says yes, or when `--tasks=create` answers for them
+- The task root — `spine-toolkit:setup` creates it when the user says yes, or when `--tasks=create` answers for them
 
 ## Library Versions
 

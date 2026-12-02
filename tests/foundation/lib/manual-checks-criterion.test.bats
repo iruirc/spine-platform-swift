@@ -19,9 +19,9 @@ manual_checks_passage() {
 }
 
 @test "the platform requires the core release that carries the criterion" {
-  # 2.46.0 carries the criterion too; the floor is 2.56.0, which adds the directions answer to setup (2.55.0: lint-validation-scope.sh accepts the none row the validator writes).
-  grep -qF '{ "name": "spine-toolkit", "version": ">=2.56.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
-    || { echo "the spine-toolkit floor is not >=2.56.0 <3"; return 1; }
+  # 2.46.0 carries the criterion too; the floor is 2.57.0, which adds <Tasks>, the configurable task root (2.56.0: the directions answer to setup; 2.55.0: lint-validation-scope.sh accepts the none row the validator writes).
+  grep -qF '{ "name": "spine-toolkit", "version": ">=2.57.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
+    || { echo "the spine-toolkit floor is not >=2.57.0 <3"; return 1; }
 }
 
 @test "the none line names what was covered and each automatable gap" {

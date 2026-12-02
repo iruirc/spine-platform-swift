@@ -44,7 +44,7 @@ this block leaves every other block the orchestrator reads missing.
 
 A project from scratch is this plugin's own command: `/swift-init` creates an iOS/macOS app or an
 SPM package and hands the answers it collected to spine-toolkit's setup, which writes both
-`CLAUDE.md` and the toolkit config and offers `Tasks/`.
+`CLAUDE.md` and the toolkit config and offers the task root.
 
 ### Codex
 
@@ -138,7 +138,8 @@ through it, or invoked by name by an agent.
 
 ## Requirements
 
-- `spine-toolkit` `>=2.56.0 <3`, declared as a dependency in `plugin.json`.
+- `spine-toolkit` `>=2.57.0 <3`, declared as a dependency in `plugin.json`; 2.57.0 is the release that
+  defines `<Tasks>`, the configurable task root the agents name (the task-settings convention of `spine-toolkit`).
   An installed core outside that range is not a warning: the host demotes this plugin and it does
   not load at all — no agents, no skills, no manifest.
 - The workspace skills need `yq` v4+ (`brew install yq`). `gh` is optional, needed only for
