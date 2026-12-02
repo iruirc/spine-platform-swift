@@ -504,3 +504,25 @@ YML
   [[ "$output" == *"cannot write next to"* ]] || { echo "$output"; return 1; }
   [ "$(cat "$root/SPINE.md")" = "$(printf '# T\n\n## Modules')" ]
 }
+
+@test "wsproj::append_paths names a path-mode task root in a Tasks line, and only then" {
+  local yml; yml="$(ws_mktemp_dir)/workspace.yml"
+  cat > "$yml" <<'YML'
+workspace:
+  name: PathMode
+  tasks: { enabled: true, mode: path, path: ./work/Tasks }
+  docs: { enabled: true, mode: path, path: Notes }
+remotes: [origin]
+packages:
+  - { name: A, archetype: api-contract, git: { origin: x }, version: 0.1.0 }
+YML
+  local root; root="$(cfg '# T\n')"
+  run proj "$yml" "wsproj::append_paths '$root'; wsproj::append_paths '$root'"
+  [ "$status" -eq 0 ]
+  grep -qx -- '- Tasks: /work/Tasks' "$root/SPINE.md"
+  [ "$(grep -c -- '^- Tasks:' "$root/SPINE.md")" -eq 1 ]
+  root="$(cfg '# T\n')"
+  run proj "$(ws_fixture_path workspace-yml/nested-apps.yml)" "wsproj::append_paths '$root'"
+  run grep -q -- '^- Tasks:' "$root/SPINE.md"
+  [ "$status" -eq 1 ]
+}

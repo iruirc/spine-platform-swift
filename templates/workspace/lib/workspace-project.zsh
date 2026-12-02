@@ -200,7 +200,8 @@ wsproj::append_module() {
 
 # Adds the folders of the workspace to `## Paths`: one `- External packages: /<dir>/*` per package
 # folder (`packages` when a package sits outside every group, each group's dir otherwise) and one
-# `- Roots: /<dir>` per enabled Tasks/Docs block (its path in path mode, else the default name).
+# `- Roots: /<dir>` per enabled Tasks/Docs block (its path in path mode, else the default name), and
+# `- Tasks: /<path>` besides when the tasks block is in path mode at a path other than `Tasks`.
 # Idempotent per line.
 wsproj::append_paths() {
   local root="$1" file g p dir block def enabled mode bpath
@@ -233,6 +234,11 @@ wsproj::append_paths() {
     [[ "$mode" == path ]] && bpath="$(wsyml::get ".workspace.$block.path" 2>/dev/null || echo "$def")"
     bpath="${bpath#./}"
     _wsproj_section_add "$file" "## Paths" "- Roots: /${bpath%/}" || return $?
+    # The toolkit reads its task root from `- Tasks:`: a path-mode root that is not the default
+    # folder is named there too, or the toolkit would look in <root>/Tasks.
+    if [[ "$block" == tasks && "$mode" == path && "${bpath%/}" != "$def" ]]; then
+      _wsproj_section_add "$file" "## Paths" "- Tasks: /${bpath%/}" "- Tasks:" || return $?
+    fi
   done
 }
 
