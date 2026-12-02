@@ -114,10 +114,10 @@ setup() {
   grep -qF 'PASSED_WITH_FLAKES names the failures rather than hiding them' <<<"$rule2" || { echo "rule 2 has no such phrase"; return 1; }
 }
 
-# 2.51.0 ships scripts/evidence.sh, which swift-validator keeps its logs through.
-@test "the toolkit floor is 2.51.0" {
-  grep -qF '{ "name": "spine-toolkit", "version": ">=2.51.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
-    || { echo "the spine-toolkit floor is not >=2.51.0 <3"; return 1; }
+# 2.55.0 ships the lint-validation-scope.sh that accepts the none row swift-validator writes.
+@test "the toolkit floor is 2.55.0" {
+  grep -qF '{ "name": "spine-toolkit", "version": ">=2.55.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
+    || { echo "the spine-toolkit floor is not >=2.55.0 <3"; return 1; }
 }
 
 @test "PASSED allows the known failures outside the task, PASSED_WITH_FLAKES needs a flake with no entry" {
@@ -139,4 +139,10 @@ setup() {
 @test "a null rerun runs every module of the set that no carried source covers" {
   grep -qF 'With `rerun` null or absent, run every module of the set that no carried source covers' "$V" || { echo "no null-rerun rule"; return 1; }
   ! grep -qF 'run the whole set' "$V" || { echo "still runs the whole set"; return 1; }
+}
+
+@test "the validator writes a none row for a repository where no module is reached" {
+  grep -qF '`no module reached`' "$V" || { echo "no no module reached in Why"; return 1; }
+  grep -qF '`none`' "$V" || { echo "no none in Run"; return 1; }
+  grep -qF '`| <repo> | — | no module reached | none | 0 | <sha> | — |`' "$V" || { echo "no none row form"; return 1; }
 }
