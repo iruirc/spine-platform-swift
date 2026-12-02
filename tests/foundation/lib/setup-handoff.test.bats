@@ -17,7 +17,7 @@ step_row() { grep -E "^\| $1 \|" "$WS"; }
   row="$(step_row s02b_meta_config)"
   [ -n "$row" ] || { echo "no s02b_meta_config row"; return 1; }
   for want in 'spine-toolkit:setup' '`platform = spine-platform-swift`' '`defaults.tests`' \
-              '`defaults.platforms`' '`tasks = skip`' '`docs_map = skip`' '`wsyml::toolkit`' \
+              '`defaults.platforms`' '`tasks = skip`' '`docs_map = skip`' '`directions = skip`' '`wsyml::toolkit`' \
               '`wsproj::append_workspace_meta <root>`' '`wsproj::append_paths <root>`'; do
     grep -qF -- "$want" <<<"$row" || { echo "s02b row lacks: $want"; return 1; }
   done
@@ -55,15 +55,23 @@ step_row() { grep -E "^\| $1 \|" "$WS"; }
   done
 }
 
-@test "swift-init offers all five setup answers as flags" {
+@test "swift-init offers all six setup answers as flags" {
   for flag in '--lang=en|ru' '--mode=manual|auto' '--progress=quiet|normal|live' \
-              '--tasks=create|skip' '--docs-map=create|skip'; do
+              '--tasks=create|skip' '--docs-map=create|skip' '--directions=<path>|skip'; do
     grep -qF -- "[$flag]" "$INIT" || { echo "flag list lacks [$flag]"; return 1; }
   done
 }
 
 @test "under --no-prompt an absent answer takes its default, not a question" {
-  grep -qF '`en`, `manual`, `normal`, `skip`, `skip`' "$INIT"
+  grep -qF '`en`, `manual`, `normal`, `skip`, `skip`, `skip`' "$INIT"
+}
+
+@test "the config-dir branch keeps directions out of the app repo" {
+  grep -F -- '**absent**' "$INIT" | grep -qF '`directions = skip`'
+}
+
+@test "the setup call forwards --directions" {
+  grep -F 'as the working directory, and fill its `## Input`' "$INIT" | grep -qF '`--directions`'
 }
 
 @test "workspace-init keeps Tasks/ out of the project repo in both modes" {
@@ -113,6 +121,10 @@ step_row() { grep -E "^\| $1 \|" "$WS"; }
   [[ "$output" == *'<root>/SPINE.md` has no `## Platform`'* ]] || { echo "$output"; return 1; }
   [[ "$output" == *'invoke `spine-toolkit:setup` with `<root>` as the working directory'* ]] || { echo "$output"; return 1; }
   [[ "$output" == *'`stack` = this app'* ]] || { echo "$output"; return 1; }
+}
+
+@test "s06b re-entry hands setup directions = skip beside tasks and docs_map" {
+  step_row 's06b_project_<app>' | grep -qF '`tasks = skip`, `docs_map = skip`, `directions = skip`'
 }
 
 @test "s06_pkg recovers its own interrupted render on --resume" {
