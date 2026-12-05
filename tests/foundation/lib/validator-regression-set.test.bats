@@ -156,3 +156,16 @@ setup() {
   ! grep -qF 'a change outside the packages changes the app and its test target' "$V" || { echo "the old rule without the exception is back"; return 1; }
   [ "$(grep -cF 'No build reads: <files> — <how checked>' "$V")" -ge 2 ] || { echo "the No build reads line is not in item 6 and the template"; return 1; }
 }
+
+@test "a file a folder brings in, or a test opens, is read; only the rest leaves a package unchanged" {
+  for t in 'that holds a changed file other than one no build reads' 'no target takes it, by name or through a folder it takes whole' \
+    'synchronized group' 'folder reference' '`.copy`' '`.process`' 'no test opens it by path'; do
+    grep -qF -- "$t" "$V" || { echo "the check lacks: $t"; return 1; }
+  done
+}
+
+@test "a set with no module runs no step, and that is no silent skip" {
+  grep -qF 'A set with no module runs no step of the profile: no build, no test, no driving the app.' "$V" || { echo "item 6 does not stop the steps"; return 1; }
+  hr="$(grep '^3\. \*\*No silent skips' "$V")"
+  grep -qF 'A regression set with no module is nothing to run it with too' <<<"$hr" || { echo "Hard Rule 3 still fails an empty set"; return 1; }
+}
