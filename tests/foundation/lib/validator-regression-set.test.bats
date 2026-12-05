@@ -146,3 +146,13 @@ setup() {
   grep -qF '`none`' "$V" || { echo "no none in Run"; return 1; }
   grep -qF '`| <repo> | — | no module reached | none | 0 | <sha> | — |`' "$V" || { echo "no none row form"; return 1; }
 }
+
+@test "a change no build reads reaches no module, by core's rule" {
+  grep -qF "A file no build reads reaches no module, by core's rule in \`spine-toolkit:phase-verification\` → \"Validation's regression\"" "$V" \
+    || { echo "item 1 does not point at core's rule"; return 1; }
+  for t in 'project.pbxproj' 'build-phase' 'Info.plist' 'a change outside the packages that a build reads changes the app and its test target'; do
+    grep -qF -- "$t" "$V" || { echo "the check lacks: $t"; return 1; }
+  done
+  ! grep -qF 'a change outside the packages changes the app and its test target' "$V" || { echo "the old rule without the exception is back"; return 1; }
+  [ "$(grep -cF 'No build reads: <files> — <how checked>' "$V")" -ge 2 ] || { echo "the No build reads line is not in item 6 and the template"; return 1; }
+}
