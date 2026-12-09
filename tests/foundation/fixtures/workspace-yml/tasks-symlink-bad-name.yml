@@ -1,0 +1,10 @@
+workspace:
+  name: tasks-symlink-bad-name
+  tasks:
+    enabled: true
+    mode: symlink
+    path: ./Stuff
+    symlink_target: ../myapp-work
+remotes: [origin]
+packages:
+  - { name: A, archetype: api-contract, git: {origin: x}, version: 0.1.0 }

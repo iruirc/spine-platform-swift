@@ -7,8 +7,8 @@ workspace:
   tasks:
     enabled: true
     mode: sibling          # sibling | path | symlink
-    path: ./Tasks          # used by sibling / path modes
-    symlink_target: null   # required by symlink mode (e.g. ../../Tasks)
+    path: ./Work           # ./Work: tasks in Work/tasks, declared as - Work: in SPINE.md; ./Tasks: the old layout
+    symlink_target: null   # required by symlink mode (e.g. ../../MyApp-Work)
   docs:
     enabled: true
     mode: sibling          # sibling | path | symlink

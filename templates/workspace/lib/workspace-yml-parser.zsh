@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
 # workspace-yml-parser.zsh — load + query + validate workspace.yml.
-# Public API: wsyml::load, wsyml::get, wsyml::validate, wsyml::packages, wsyml::package_field, wsyml::groups, wsyml::remotes, wsyml::toolkit
+# Public API: wsyml::load, wsyml::get, wsyml::validate, wsyml::packages, wsyml::package_field, wsyml::groups, wsyml::remotes, wsyml::toolkit, wsyml::tasks_layout, wsyml::tasks_name
 
 source "${${(%):-%x}:A:h}/workspace-archetypes.zsh"
 
@@ -125,6 +125,50 @@ wsyml::toolkit() {
   print -r -- "$val"
 }
 
+# The task-root layout the tasks block names. Work iff tasks.enabled is not false, mode is sibling
+# or symlink, and the last segment of path is Work; anything else is the old layout. Defaults:
+# mode sibling, path ./Tasks. A missing path in symlink mode is ./Tasks, which stays legal.
+wsyml::_tasks_last_segment() {
+  local p
+  p="$(wsyml::get '.workspace.tasks.path' 2>/dev/null)" || p='./Tasks'
+  while [[ "$p" == */ && "$p" != / ]]; do p="${p%/}"; done
+  print -r -- "${p:t}"
+}
+
+wsyml::tasks_layout() {
+  if [[ -z "${_WSYML_STATE[json]:-}" ]]; then
+    print -u2 "wsyml::tasks_layout: no document loaded; call wsyml::load first"
+    return 4
+  fi
+  local enabled mode last
+  enabled="$(wsyml::get '.workspace.tasks.enabled' 2>/dev/null)" || enabled=true
+  mode="$(wsyml::get '.workspace.tasks.mode' 2>/dev/null)" || mode=sibling
+  last="$(wsyml::_tasks_last_segment)"
+  if [[ "$enabled" != false && ( "$mode" == sibling || "$mode" == symlink ) && "$last" == Work ]]; then
+    print -r -- work
+  else
+    print -r -- legacy
+  fi
+}
+
+# The folder name of the task root: Work or Tasks for sibling and symlink, the basename of path in
+# path mode. It does not look at tasks.enabled; callers check that themselves.
+wsyml::tasks_name() {
+  if [[ -z "${_WSYML_STATE[json]:-}" ]]; then
+    print -u2 "wsyml::tasks_name: no document loaded; call wsyml::load first"
+    return 4
+  fi
+  local mode
+  mode="$(wsyml::get '.workspace.tasks.mode' 2>/dev/null)" || mode=sibling
+  if [[ "$mode" == path ]]; then
+    print -r -- "$(wsyml::_tasks_last_segment)"
+  elif [[ "$(wsyml::tasks_layout)" == work ]]; then
+    print -r -- Work
+  else
+    print -r -- Tasks
+  fi
+}
+
 wsyml::validate() {
   if [[ -z "${_WSYML_STATE[json]:-}" ]]; then
     print -u2 "wsyml::validate: no document loaded"
@@ -138,7 +182,7 @@ wsyml::validate() {
   local ws_name pkg_count app_count pkgs upkgs groups remote_list
   local known_archs="api-contract engine library feature"
   local p g d r k pg deps git_keys arch ver allowed a rule dep_arch
-  local tasks_path tasks_enabled tasks_mode tasks_symlink_target author
+  local tasks_path tasks_enabled tasks_mode tasks_symlink_target tasks_last author
   local docs_path docs_enabled docs_mode docs_symlink_target
   local toolkit_lang toolkit_mode toolkit_progress
   local has_project proj_name app_keys ak app_repo
@@ -300,6 +344,16 @@ wsyml::validate() {
   fi
   if [[ "$tasks_mode" == "symlink" && -z "$tasks_symlink_target" ]]; then
     print -u2 "$_path: tasks.mode=symlink requires non-empty tasks.symlink_target"
+    ((errs++))
+  fi
+  # Rule 11 (layout): ./Work is the sibling layout; a symlink's path names the link.
+  tasks_last="$(wsyml::_tasks_last_segment)"
+  if [[ "$tasks_mode" == "path" && "$tasks_last" == "Work" ]]; then
+    print -u2 "$_path: tasks.path ./Work is the sibling layout; use mode: sibling"
+    ((errs++))
+  fi
+  if [[ "$tasks_mode" == "symlink" && "$tasks_last" != "Work" && "$tasks_last" != "Tasks" ]]; then
+    print -u2 "$_path: tasks.path in symlink mode names the link: Work or Tasks; got '$tasks_path'"
     ((errs++))
   fi
 

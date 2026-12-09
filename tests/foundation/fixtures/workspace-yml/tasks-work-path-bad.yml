@@ -1,0 +1,9 @@
+workspace:
+  name: tasks-work-path-bad
+  tasks:
+    enabled: true
+    mode: path
+    path: ./Work
+remotes: [origin]
+packages:
+  - { name: A, archetype: api-contract, git: {origin: x}, version: 0.1.0 }

@@ -224,6 +224,70 @@ teardown() {
   [ "$status" -eq 0 ]
 }
 
+_wsyml_run() { # <yml> <expr>
+  run zsh -c "source '$(ws_lib_path workspace-yml-parser.zsh)'; wsyml::load '$1' && $2"
+}
+
+@test "tasks_layout: ./Work, Work and Work/ in sibling and symlink are work" {
+  local mode p yml
+  for mode in sibling symlink; do
+    for p in ./Work Work Work/ ./Work/; do
+      local d; d="$(ws_mktemp_dir)"
+      printf 'workspace:\n  name: W\n  tasks:\n    mode: %s\n    path: %s\n    symlink_target: ../myapp-work\nremotes: [origin]\npackages:\n  - { name: A, archetype: api-contract, git: {origin: x}, version: 0.1.0 }\n' "$mode" "$p" > "$d/w.yml"
+      _wsyml_run "$d/w.yml" "wsyml::tasks_layout"
+      [ "$status" -eq 0 ]
+      [ "$output" = "work" ] || { echo "mode=$mode path=$p got '$output'"; false; }
+    done
+  done
+}
+
+@test "tasks_layout: no tasks block, ./Tasks, path mode, enabled false are legacy" {
+  local d; d="$(ws_mktemp_dir)"
+  printf 'workspace:\n  name: W\n  tasks:\n    mode: path\n    path: ./tasks-repo\nremotes: [origin]\npackages:\n  - { name: A, archetype: api-contract, git: {origin: x}, version: 0.1.0 }\n' > "$d/path.yml"
+  printf 'workspace:\n  name: W\n  tasks:\n    enabled: false\n    mode: sibling\n    path: ./Work\nremotes: [origin]\npackages:\n  - { name: A, archetype: api-contract, git: {origin: x}, version: 0.1.0 }\n' > "$d/off.yml"
+  local f
+  for f in "$(ws_fixture_path workspace-yml/grouped.yml)" "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" "$d/path.yml" "$d/off.yml"; do
+    _wsyml_run "$f" "wsyml::tasks_layout"
+    [ "$status" -eq 0 ]
+    [ "$output" = "legacy" ] || { echo "$f got '$output'"; false; }
+  done
+}
+
+@test "tasks_name: Work, Tasks, and the basename in path mode" {
+  _wsyml_run "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" "wsyml::tasks_name"
+  [ "$status" -eq 0 ]
+  [ "$output" = "Work" ]
+  _wsyml_run "$(ws_fixture_path workspace-yml/grouped.yml)" "wsyml::tasks_name"
+  [ "$status" -eq 0 ]
+  [ "$output" = "Tasks" ]
+  local d; d="$(ws_mktemp_dir)"
+  printf 'workspace:\n  name: W\n  tasks:\n    mode: path\n    path: ./x/tasks-repo/\nremotes: [origin]\npackages:\n  - { name: A, archetype: api-contract, git: {origin: x}, version: 0.1.0 }\n' > "$d/path.yml"
+  _wsyml_run "$d/path.yml" "wsyml::tasks_name"
+  [ "$status" -eq 0 ]
+  [ "$output" = "tasks-repo" ]
+}
+
+@test "validate rejects path mode at ./Work" {
+  _wsyml_run "$(ws_fixture_path workspace-yml/tasks-work-path-bad.yml)" "wsyml::validate"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"tasks.path ./Work is the sibling layout; use mode: sibling"* ]] || false
+}
+
+@test "validate rejects a symlink named other than Work or Tasks" {
+  _wsyml_run "$(ws_fixture_path workspace-yml/tasks-symlink-bad-name.yml)" "wsyml::validate"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"names the link: Work or Tasks"* ]] || false
+  [[ "$output" == *"got './Stuff'"* ]] || false
+}
+
+@test "validate accepts the Work fixtures" {
+  local f
+  for f in tasks-work-sibling.yml tasks-work-symlink.yml; do
+    _wsyml_run "$(ws_fixture_path workspace-yml/$f)" "wsyml::validate"
+    [ "$status" -eq 0 ] || { echo "$f: $output"; false; }
+  done
+}
+
 @test "an example_app key left in an old workspace.yml is ignored" {
   local d="$(ws_mktemp_dir)"
   cat > "$d/ws.yml" <<'YML'
