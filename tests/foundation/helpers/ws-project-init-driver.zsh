@@ -24,6 +24,12 @@ wsyml::load "$ws_yml" >&2 || exit $?
 app_dir="$root/$(wsdocs::app_dir "$key")"
 repo="${app_dir:t}"
 
+# Setup's `work` / `work_link` answers, which swift-init passes on as --work / --work-link; called
+# only right after setup wrote the config, since work-root.sh init refuses a task root already set.
+work_answers() {
+  wsstub::work "${v[config-dir]}" "${v[work]:-skip}" ${v[work-link]:+"${v[work-link]}"}
+}
+
 # swift-init --no-prompt as s06b invokes it: the flags wsproj::swift_init_flags gives, and the
 # per-platform defaults for every decision flag that is missing.
 s06b() {
@@ -50,6 +56,7 @@ s06b() {
   if [[ -f "$app_dir/project.yml" ]]; then
     if ! grep -q '^## Platform$' "${v[config-dir]}/SPINE.md" 2>/dev/null; then
       wsstub::setup "${v[config-dir]}" "${v[lang]}" "${v[mode]}" "${v[progress]}" "${axes[@]}"
+      work_answers || return $?
     else
       wsproj::append_module "${v[config-dir]}" "$key" "${axes[@]}"
     fi
@@ -73,6 +80,7 @@ EOF
   config_dir="${v[config-dir]}"
   if [[ ! -f "$config_dir/SPINE.md" ]]; then
     wsstub::setup "$config_dir" "${v[lang]}" "${v[mode]}" "${v[progress]}" "${axes[@]}"
+    work_answers || return $?
   else
     wsproj::append_module "$config_dir" "$key" "${axes[@]}"
   fi

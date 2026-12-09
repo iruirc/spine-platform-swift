@@ -115,3 +115,25 @@ tree_hash() { (cd "$1" && find . -type f -not -path '*/.git/*' -not -name '*.pbx
   [ "$(grep -c '^- FullApp-macOS:' "$root/SPINE.md")" -eq 1 ]
   cmp "$clean/SPINE.md" "$root/SPINE.md"
 }
+
+@test "resume between s02b and s09 finishes the Work repo" {
+  # Setup already wrote `- Work: /Work` and `/Work` in s02b; work-root.sh init would refuse a second
+  # time, so the resume must render into the ignored Work folder without calling it again.
+  local core="${SPINE_TOOLKIT_CORE:-$(ws_repo_root)/../spine-toolkit}"
+  [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
+  local yml="$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)"
+  local root="$(ws_mktemp_dir)/ws"
+  WS_DRIVER_STOP_AT=s09_tasks run "$DRIVER" "$yml" "$root"
+  [ "$status" -eq 75 ] || { echo "$output"; return 1; }
+  grep -qx -- '- Work: /Work' "$root/SPINE.md"
+  [ ! -e "$root/Work" ]
+
+  run "$DRIVER" "$yml" "$root"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -d "$root/Work/.git" ]
+  [ -d "$root/Work/tasks/DONE" ]
+  [ "$(grep -cx -- '- Work: /Work' "$root/SPINE.md")" -eq 1 ]
+  [ "$(grep -cx '/Work' "$root/.gitignore")" -eq 1 ]
+  run git -C "$root" status --porcelain
+  [ -z "$output" ] || { echo "$output"; return 1; }
+}

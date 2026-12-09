@@ -80,10 +80,13 @@ setup() {
             | grep -vE '/\.claude/plugins/(cache|marketplaces)/' || true)"
   # The suites that look for a sibling checkout of core are the other deliberate
   # exceptions: each skips rather than dangles when the checkout is absent. So does
-  # the runner's `changed`, which adds unit when that checkout has changes.
+  # the runner's `changed`, which adds unit when that checkout has changes. The Work tests run
+  # setup's real work-root.sh from that checkout through the stub, and skip without it.
   offenders="$(grep -vF -e 'self-containment.test.bats' -e 'core-refs.test.bats' -e 'forks.test.bats' \
                         -e 'test-discipline.test.bats' -e 'core-version-skew.test.bats' -e 'review-scope.test.bats' \
-                        -e 'scripts/test-foundation.sh' <<<"$hits" || true)"
+                        -e 'scripts/test-foundation.sh' -e 'helpers/ws-setup-stub.zsh' \
+                        -e 'integration/workspace-init-tasks-docs.test.bats' \
+                        -e 'integration/workspace-init-resume.test.bats' <<<"$hits" || true)"
   [ -z "$offenders" ] || { echo "spine-platform-swift reference(s) to the core tree:"; echo "$offenders"; return 1; }
   # The self-exclusion is otherwise unbounded — a violation added to this file
   # would be invisible. Pin the count: a change here must be re-read.

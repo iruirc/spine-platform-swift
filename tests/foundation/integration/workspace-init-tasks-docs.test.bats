@@ -136,3 +136,109 @@ YML
   run git -C "$root" status --porcelain
   [ -z "$output" ] || { echo "$output"; return 1; }
 }
+
+# The Work layout: the toolkit's work-root.sh writes the `- Work:` line, the link and the ignore line,
+# so these tests run the real one from the spine-toolkit checkout beside this repo.
+work_core() { echo "${SPINE_TOOLKIT_CORE:-$(ws_repo_root)/../spine-toolkit}"; }
+
+@test "a Work sibling is its own repo with tasks/ inside, declared and ignored" {
+  local core="$(work_core)"
+  [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
+  local root="$(ws_mktemp_dir)/ws"
+  run "$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh" \
+    "$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)" "$root"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -d "$root/Work/.git" ]
+  [ -f "$root/Work/tasks/TODO/.gitkeep" ]
+  [ -f "$root/Work/tasks/ACTIVE/.gitkeep" ]
+  [ -f "$root/Work/tasks/DONE/.gitkeep" ]
+  [ -f "$root/Work/README.md" ]
+  [ ! -e "$root/Work/TODO" ]
+  [ ! -e "$root/Tasks" ]
+  grep -qx -- '- Work: /Work' "$root/SPINE.md"
+  [ "$(grep -cx '/Work' "$root/.gitignore")" -eq 1 ]
+  run git -C "$root" status --porcelain
+  [ -z "$output" ] || { echo "$output"; return 1; }
+  run git -C "$root/Work" rev-parse -q --verify HEAD
+  [ "$status" -eq 0 ]
+  run "$core/scripts/work-root.sh" check "$root"
+  [ "$status" -eq 0 ]
+  [ "$output" = none ] || { echo "$output"; return 1; }
+  run bash -c 'cd "$1" && "$2/scripts/resolve-settings.sh" tasks-layout' _ "$root" "$core"
+  [ "$status" -eq 0 ]
+  [ "$output" = work ] || { echo "$output"; return 1; }
+}
+
+@test "a Work symlink to an existing repo is declared and ignored" {
+  local core="$(work_core)"
+  [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
+  local base="$(ws_mktemp_dir)"
+  local root="$base/ws"
+  mkdir -p "$base/myapp-work/tasks/TODO"
+  git -C "$base/myapp-work" init -q
+  run bash -c 'cd / && "$1" "$2" "$3"' _ "$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh" \
+    "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" "$root"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -L "$root/Work" ]
+  run readlink "$root/Work"
+  [ "$output" = ../myapp-work ] || { echo "$output"; return 1; }
+  grep -qx -- '- Work: /Work -> ../myapp-work' "$root/SPINE.md"
+  [ "$(grep -cx '/Work' "$root/.gitignore")" -eq 1 ]
+  run "$core/scripts/work-root.sh" check "$root"
+  [ "$status" -eq 0 ]
+  [ "$output" = ok ] || { echo "$output"; return 1; }
+  run git -C "$root" status --porcelain
+  [ -z "$output" ] || { echo "$output"; return 1; }
+}
+
+@test "a Work symlink with no target stops with 4 and touches nothing" {
+  local core="$(work_core)"
+  [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
+  local root="$(ws_mktemp_dir)/ws"
+  run "$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh" \
+    "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" "$root"
+  [ "$status" -eq 4 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"no task repository at ../myapp-work"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$root/.git" ]
+  [ ! -e "$root/SPINE.md" ]
+}
+
+@test "a second pass over a finished Work workspace changes nothing" {
+  local core="$(work_core)"
+  [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
+  local yml="$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)"
+  local root="$(ws_mktemp_dir)/ws"
+  local driver="$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh"
+  run "$driver" "$yml" "$root"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  local head config ignore
+  head="$(git -C "$root/Work" rev-parse HEAD)"
+  config="$(cat "$root/SPINE.md")"
+  ignore="$(cat "$root/.gitignore")"
+  printf '%s\n' s01_meta_dir s02_meta_files s03_meta_git s04_meta_yml s05_groups s06_pkg_A \
+    s02b_meta_config s07_regen s09b_docs s10_meta_initial_commit s10c_docs_initial_commit \
+    s11_pkg_initial_commit_A > "$root/.workspace-init.state"
+  run "$driver" "$yml" "$root"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ "$(git -C "$root/Work" rev-parse HEAD)" = "$head" ]
+  [ "$(cat "$root/SPINE.md")" = "$config" ]
+  [ "$(cat "$root/.gitignore")" = "$ignore" ]
+}
+
+@test "an old workspace.yml keeps the Tasks layout" {
+  local root="$(ws_mktemp_dir)"
+  run env SPINE_TOOLKIT_CORE=/nonexistent "$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh" \
+    "$(ws_fixture_path workspace-yml/grouped.yml)" "$root"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+  [ -d "$root/Tasks/TODO" ]
+  [ -d "$root/Tasks/ACTIVE" ]
+  [ -d "$root/Tasks/DONE" ]
+  [ ! -e "$root/Tasks/tasks" ]
+  [ -f "$root/Tasks/README.md" ]
+  run grep -q '^- Work:' "$root/SPINE.md"
+  [ "$status" -eq 1 ]
+  grep -Fxq -- '- Roots: /Tasks' "$root/SPINE.md"
+  grep -Fxq -- '/Tasks' "$root/.gitignore"
+  run yq -p=json -o=tsv '.folders[] | select(.name == "Tasks") | .path' "$root/GroupedWS.code-workspace"
+  [ "$output" = Tasks ] || { echo "$output"; return 1; }
+}

@@ -73,3 +73,19 @@ EOF
   } > "$root/SPINE.md"
   [[ -f "$root/AGENTS.md" ]] || print -r -- "Read SPINE.md before working in this folder." > "$root/AGENTS.md"
 }
+
+_wsstub_dir="${${(%):-%x}:A:h}"
+
+# spine-toolkit:setup's `work` / `work_link` answers in <root>: the real work-root.sh from the
+# spine-toolkit checkout beside this repo (or $SPINE_TOOLKIT_CORE) writes the `- Work:` line, the
+# link and the ignore line. `skip` leaves the task root to the caller and needs no checkout.
+wsstub::work() {
+  local root="$1" work="$2" link="${3:-}"
+  [[ "$work" == skip ]] && return 0
+  local core="${SPINE_TOOLKIT_CORE:-$_wsstub_dir/../../../../spine-toolkit}"
+  if [[ ! -x "$core/scripts/work-root.sh" ]]; then
+    print -u2 "wsstub::work: no spine-toolkit checkout"
+    return 3
+  fi
+  "$core/scripts/work-root.sh" init "$root" "$work" ${link:+"$link"} >&2
+}

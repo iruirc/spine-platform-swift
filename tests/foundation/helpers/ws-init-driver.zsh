@@ -24,6 +24,8 @@ ws_yml="${ws_yml:A}" root="${root:A}"
 wsyml::load "$ws_yml" || exit $?
 wsyml::validate >&2 || exit $?
 wsgraph::check_acyclic >&2 || exit $?
+# A Work symlink with no task repository behind it stops here, before anything is created.
+wsproj::work_target_check "$root" >&2 || exit $?
 
 ws_name="$(wsyml::get '.workspace.name')"
 branch="$(wsyml::get '.defaults.default_branch' 2>/dev/null || print main)"
@@ -119,6 +121,11 @@ s02b() {
     local base; base="$(wsstub::baseline "$(wspkg::platform_floor ios)" "$(wspkg::platform_floor macos)")"
     [[ -n "$base" ]] && stack=("Baseline=$base" "${stack[@]}")
     wsstub::setup "$root" "$(wsyml::toolkit lang)" "$(wsyml::toolkit mode)" "$(wsyml::toolkit progress)" "${stack[@]}"
+    # Setup's `work` / `work_link` answers, only here: a resume past this point finds the line
+    # written, and work-root.sh init would refuse it.
+    local -A w; local kv
+    for kv in ${(f)"$(wsproj::work_input)"}; do w[${kv%%=*}]="${kv#*=}"; done
+    wsstub::work "$root" "${w[work]}" ${w[work_link]:+"${w[work_link]}"} || return $?
   fi
   wsproj::append_workspace_meta "$root" && wsproj::append_paths "$root"
 }
@@ -126,25 +133,44 @@ s02b() {
 s07() { ( cd "$root" && "$helpers/../../../scripts/workspace-docs-regen.zsh" >&2 ); }
 
 # s09 / s09b: <block> <name> <template-subdir>. Everything counts from the root; anything already at
-# the target is kept as it is.
+# the target is kept as it is. The tasks block in the Work layout is setup's: the link or the ignored
+# folder name it has already written, and s09 only fills a Work folder with its own repo.
 s09_block() {
-  local block="$1" name="$2" tmpl="$3" mode bpath target dir src rel
+  local block="$1" name="$2" tmpl="$3" mode bpath target dir src rel layout=legacy
   [[ "$(wsyml::get ".workspace.$block.enabled" 2>/dev/null || print true)" == true ]] || return 0
   mode="$(wsyml::get ".workspace.$block.mode" 2>/dev/null || print sibling)"
   bpath="$(wsyml::get ".workspace.$block.path" 2>/dev/null || print "./$name")"
   target="$(wsyml::get ".workspace.$block.symlink_target" 2>/dev/null || print '')"
+  [[ "$block" == tasks ]] && { layout="$(wsyml::tasks_layout)"; name="$(wsyml::tasks_name)"; }
   case "$mode" in
     path) dir="$root/${${bpath#./}%/}" ;;
     *) dir="$root/$name" ;;
   esac
+  if [[ "$layout" == work ]]; then
+    if [[ "$mode" == symlink ]]; then
+      [[ -L "$dir" ]] && return 0
+      print -u2 "Work link missing"
+      return 4
+    fi
+    [[ -d "$dir/.git" ]] && return 0
+    mkdir -p "$dir"
+    while IFS= read -r src; do
+      rel="${${src#$templates_root/$tmpl/}%.tmpl}"
+      render "$src" "$dir/$rel"
+    done < <(find "$templates_root/$tmpl" -type f \( -name '*.tmpl' -o -name '.gitkeep' \))
+    git -C "$dir" init -q -b "$branch"
+    return 0
+  fi
   [[ -e "$dir" || -L "$dir" ]] && return 0
   if [[ "$mode" == symlink ]]; then
     ln -s "$target" "$dir"
     return 0
   fi
   mkdir -p "$dir"
+  # The old Tasks layout keeps its status folders at the repo root: tasks/ is stripped.
   while IFS= read -r src; do
     rel="${${src#$templates_root/$tmpl/}%.tmpl}"
+    [[ "$block" == tasks ]] && rel="${rel#tasks/}"
     render "$src" "$dir/$rel"
   done < <(find "$templates_root/$tmpl" -type f \( -name '*.tmpl' -o -name '.gitkeep' \))
   [[ "$block" == tasks ]] && mkdir -p "$dir/TODO" "$dir/ACTIVE" "$dir/DONE"
@@ -157,6 +183,7 @@ block_repo() {
   [[ "$(wsyml::get ".workspace.$block.enabled" 2>/dev/null || print true)" == true ]] || return 0
   mode="$(wsyml::get ".workspace.$block.mode" 2>/dev/null || print sibling)"
   bpath="$(wsyml::get ".workspace.$block.path" 2>/dev/null || print "./$name")"
+  [[ "$block" == tasks ]] && name="$(wsyml::tasks_name)"
   case "$mode" in
     symlink) ;;
     path) print -r -- "$root/${${bpath#./}%/}" ;;
