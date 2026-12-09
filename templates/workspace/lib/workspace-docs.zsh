@@ -168,9 +168,10 @@ wsdocs::gitignore_repos() {
 # The REPOS block of <file>, a .gitignore: gitignore_repos without the lines the file already holds
 # outside the WORKSPACE_REPOS pair. `/Docs` has two writers: `links.sh declare … ignore` of the
 # toolkit appends it below the block, and the block would repeat it. A line outside the markers is
-# its writer's, so the block leaves it out. Lines match as the toolkit's `ignore_path` matches them:
-# surrounding whitespace and every leading and trailing `/` stripped, so `Docs`, `/Docs`, `Docs/` and
-# `/Docs/` are one entry. No file, or no pair in it, leaves the block as gitignore_repos prints it.
+# its writer's, so the block leaves it out. A line matches with surrounding whitespace and its
+# leading `/` stripped, so `Docs` and `/Docs` are one entry; `Docs/` is not, since git applies a
+# trailing-slash pattern to no symlink, and a Docs link or a symlinked package would come back into
+# git without the block's line. No file, or no pair in it, leaves the block as gitignore_repos prints it.
 wsdocs::gitignore_block() {
   local file="$1" line key inside=0 paired=0
   local -A outside
@@ -200,7 +201,7 @@ wsdocs::_gitignore_key() {
   setopt localoptions extendedglob
   local k="$1"
   k="${k##[[:space:]]#}"; k="${k%%[[:space:]]#}"
-  k="${k##/#}"; k="${k%%/#}"
+  k="${k##/#}"
   print -r -- "$k"
 }
 

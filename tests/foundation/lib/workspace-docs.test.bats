@@ -362,13 +362,23 @@ YML
 # gitignore_repos is /packages/A then /Docs.
 block() { docs "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" "wsdocs::gitignore_block '$1'"; }
 
-@test "gitignore_block: /Docs outside the markers in any of its four forms is left out of the block" {
+@test "gitignore_block: /Docs or Docs outside the markers is left out of the block" {
   local gi="$(ws_mktemp_dir)/.gitignore" form
-  for form in /Docs Docs Docs/ /Docs/; do
+  for form in /Docs Docs; do
     printf '%s\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n' "$form" > "$gi"
     run block "$gi"
     [ "$status" -eq 0 ]
     [ "$output" = '/packages/A' ] || { echo "$form: $output"; return 1; }
+  done
+}
+
+@test "gitignore_block: Docs/ or /Docs/ outside does not cover the block's /Docs, since git applies it to no symlink" {
+  local gi="$(ws_mktemp_dir)/.gitignore" form
+  for form in Docs/ /Docs/; do
+    printf '%s\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n' "$form" > "$gi"
+    run block "$gi"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'/packages/A\n/Docs' ] || { echo "$form: $output"; return 1; }
   done
 }
 
@@ -411,7 +421,7 @@ block() { docs "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" "wsdocs
 
 @test "gitignore_block: /Docs twice outside drops the block line once" {
   local gi="$(ws_mktemp_dir)/.gitignore"
-  printf '/Docs\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\nDocs/\n' > "$gi"
+  printf '/Docs\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\nDocs\n' > "$gi"
   run block "$gi"
   [ "$output" = '/packages/A' ] || { echo "$output"; return 1; }
 }
