@@ -141,7 +141,8 @@ wsdocs::repos() {
 # The .gitignore entries of the repositories under the root: the ones bootstrap.sh clones, then the
 # Tasks and Docs repos of sibling and path mode, then a Docs symlink: it is declared in `## Paths`
 # and kept out of git, since its target holds the files. A Tasks symlink is the meta repo's file, so
-# it is not listed. No trailing slash: `/p/` matches only a directory, and git takes a
+# it is not listed. A Work task root is not listed either: setup writes `/Work` into the
+# .gitignore itself, and a second line would repeat it. No trailing slash: `/p/` matches only a directory, and git takes a
 # package incorporated with --symlink for a file.
 wsdocs::gitignore_repos() {
   local rpath url block def mode   # not `path`: in zsh it is tied to PATH
@@ -150,6 +151,7 @@ wsdocs::gitignore_repos() {
   done < <(wsdocs::repos)
   for block def in tasks Tasks docs Docs; do
     [[ "$(wsyml::get ".workspace.$block.enabled" 2>/dev/null)" == false ]] && continue
+    [[ "$block" == tasks && "$(wsyml::tasks_layout)" == work ]] && continue
     mode="$(wsyml::get ".workspace.$block.mode" 2>/dev/null || print sibling)"
     case "$mode" in
       symlink)
@@ -384,7 +386,7 @@ wsdocs::xcworkspace() {
 _wsdocs_folder() { print -r -- "{\"name\": \"$1\", \"path\": \"$2\"}"; }
 
 # The `folders` array of the .code-workspace, as compact JSON: meta-repo, apps, packages, then the
-# Tasks and Docs folders a workspace keeps.
+# Tasks (or Work) and Docs folders a workspace keeps.
 wsdocs::code_workspace_folders() {
   local ws p key repo block def mode bpath
   local -a items
@@ -400,7 +402,10 @@ wsdocs::code_workspace_folders() {
     [[ "$(wsyml::get ".workspace.$block.enabled" 2>/dev/null)" == false ]] && continue
     mode="$(wsyml::get ".workspace.$block.mode" 2>/dev/null || print sibling)"
     bpath="$(wsyml::get ".workspace.$block.path" 2>/dev/null || print "./$def")"
-    if [[ "$mode" == path ]]; then
+    if [[ "$block" == tasks && "$(wsyml::tasks_layout)" == work ]]; then
+      def="$(wsyml::tasks_name)"
+      items+=("$(_wsdocs_folder "$def" "$def")")
+    elif [[ "$mode" == path ]]; then
       items+=("$(_wsdocs_folder "${bpath:t}" "${bpath#./}")")
     else
       items+=("$(_wsdocs_folder "$def" "$def")")

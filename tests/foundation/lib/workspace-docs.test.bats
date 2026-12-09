@@ -342,6 +342,38 @@ YML
   ! grep -qx -- '/Tasks' <<<"$output" || { echo "$output"; return 1; }
 }
 
+@test "gitignore_repos: a Work block is not listed; setup owns /Work" {
+  local f
+  for f in tasks-work-sibling tasks-work-symlink; do
+    run docs "$(ws_fixture_path workspace-yml/$f.yml)" 'wsdocs::gitignore_repos'
+    [ "$status" -eq 0 ]
+    ! grep -qx -- '/Work' <<<"$output" || { echo "$f: $output"; return 1; }
+    ! grep -qx -- '/Tasks' <<<"$output" || { echo "$f: $output"; return 1; }
+  done
+}
+
+@test "gitignore_repos: a Work block does not hide a Docs repo" {
+  run docs "$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)" 'wsdocs::gitignore_repos'
+  [ "$status" -eq 0 ]
+  grep -qx -- '/Docs' <<<"$output" || { echo "$output"; return 1; }
+}
+
+@test "code_workspace_folders: the Work folder for both Work modes" {
+  local f
+  for f in tasks-work-sibling tasks-work-symlink; do
+    run docs "$(ws_fixture_path workspace-yml/$f.yml)" 'wsdocs::code_workspace_folders'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *'{"name": "Work", "path": "Work"}'* ]] || { echo "$f: $output"; return 1; }
+    [[ "$output" != *'"Tasks"'* ]] || { echo "$f: $output"; return 1; }
+  done
+}
+
+@test "code_workspace_folders: a legacy symlink block keeps the Tasks folder" {
+  run docs "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" 'wsdocs::code_workspace_folders'
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'{"name": "Tasks", "path": "Tasks"}'* ]] || { echo "$output"; return 1; }
+}
+
 @test "repo_map: the workspace line, one line per repository, the commit rule" {
   run docs "$(ws_fixture_path workspace-yml/nested-apps.yml)" 'wsdocs::repo_map'
   [ "$status" -eq 0 ]
