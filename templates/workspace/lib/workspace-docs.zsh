@@ -152,7 +152,9 @@ wsdocs::gitignore_repos() {
     [[ "$(wsyml::get ".workspace.$block.enabled" 2>/dev/null)" == false ]] && continue
     mode="$(wsyml::get ".workspace.$block.mode" 2>/dev/null || print sibling)"
     case "$mode" in
-      symlink) [[ "$block" == docs ]] && print -r -- "/$def"; continue ;;
+      symlink)
+        if [[ "$block" == docs ]]; then print -r -- "/$def"; fi
+        continue ;;
       path) rpath="$(wsyml::get ".workspace.$block.path" 2>/dev/null || print "$def")" ;;
       *) rpath="$def" ;;
     esac

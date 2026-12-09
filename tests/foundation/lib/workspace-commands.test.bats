@@ -70,7 +70,7 @@ setup() {
   grep -qF -- 'wsproj::inject_deps <root>/<app_dir> <repo> <key>' <<<"$row" \
     || { echo "s06c does not inject from <root>/<app_dir>"; return 1; }
   row="$(grep -E '^\| s10_meta_initial_commit \|' "$s")"
-  grep -qF -- 'symlink' <<<"$row" || { echo "s10 does not say the Tasks/Docs symlinks are committed"; return 1; }
+  grep -qF -- 'symlink' <<<"$row" || { echo "s10 does not say how the Tasks/Docs symlinks are treated"; return 1; }
 }
 
 @test "workspace-init refuses a folder that already holds a workspace, with a key in both locales" {

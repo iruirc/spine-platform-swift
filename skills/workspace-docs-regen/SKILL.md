@@ -62,7 +62,7 @@ The last line is `workspace-docs-regen: regenerated=<n> drifted=<n> malformed=<n
 | meta `README.md` | `PKG_LIST` under `## Packages`, `CLONE` under `## Quickstart`, `DAILY_OPS` under `## Daily ops`, `SCHEMA` under `## Schema` |
 | meta `ARCHITECTURE.md` | `LAYERS`, `GRAPH` |
 | meta `CONTRIBUTING.md` | `ARCHETYPE_RULES` under `## Archetype rules`; `## Project-specific rules` is the user's |
-| meta `.gitignore` | `REPOS`: one `/<path>` line per repository (no trailing slash: it would not match a symlinked package) `bootstrap.sh` clones, then one per Tasks or Docs repo of `sibling` or `path` mode, so the root repo does not track them; a Tasks or Docs symlink is not listed — the root repo commits it |
+| meta `.gitignore` | `REPOS`: one `/<path>` line per repository (no trailing slash: it would not match a symlinked package) `bootstrap.sh` clones, then one per Tasks or Docs repo of `sibling` or `path` mode, so the root repo does not track them; a Tasks symlink is not listed — the root repo commits it — but a Docs symlink is, because it is declared in `## Paths` and kept out of git |
 | meta `bootstrap.sh` | `REPOS`: one `<path>` and `<remote url>` line per repository, tab-separated, inside the script's heredoc; the script stays executable |
 | meta `SPINE.md` | `META` under `## Workspace meta`: the repo map, where agents start and what each repository is |
 | package `README.md` | `PKG_HEADER` (holds the title), `PKG_DEPS` (holds `## Dependencies`) |
