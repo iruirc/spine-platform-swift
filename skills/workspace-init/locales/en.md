@@ -175,3 +175,6 @@ No task repository at {target}; create it and run workspace-init --resume. Nothi
 
 ## error_work_link_missing
 Work is not a link to {target}: setup did not finish declaring the task repository. Run /setup in the workspace root, then workspace-init --resume. exit 4.
+
+## error_work_line_missing
+SPINE.md has no "- Work:" line in ## Paths: setup did not finish declaring the task repository, and /Work is not in .gitignore yet. Nothing was created. Run /setup in the workspace root, then workspace-init --resume. exit 4.

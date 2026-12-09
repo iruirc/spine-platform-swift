@@ -168,10 +168,13 @@ swift-init упал для {app}: {details}
 xcodegen не найден в PATH (нужен для генерации project'а при наличии project-блока). Установка: brew install xcodegen
 
 ## qa_tasks_symlink_target_missing
-Нет репозитория задач по {target} (считая от корня workspace). Сначала создай его или укажи другую цель:
+Нет репозитория задач по пути {target} (считая от корня workspace). Сначала создай его или укажи другую цель:
 
 ## error_work_target_missing
-Нет репозитория задач по {target}; создай его и запусти workspace-init --resume. Ничего не создано. exit 4.
+Нет репозитория задач по пути {target}; создай его и запусти workspace-init --resume. Ничего не создано. exit 4.
 
 ## error_work_link_missing
-Work не ссылка на {target}: setup не закончил объявлять репозиторий задач. Запусти /setup в корне workspace, затем workspace-init --resume. exit 4.
+Work — не ссылка на {target}: setup не закончил объявлять репозиторий задач. Запусти /setup в корне workspace, затем workspace-init --resume. exit 4.
+
+## error_work_line_missing
+В ## Paths файла SPINE.md нет строки "- Work:": setup не закончил объявлять репозиторий задач, и /Work ещё нет в .gitignore. Ничего не создано. Запусти /setup в корне workspace, затем workspace-init --resume. exit 4.

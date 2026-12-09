@@ -29,6 +29,23 @@ section() { awk -v h="$1" '$0 == h {on = 1; next} on && /^##+ / {exit} on' "$WS"
   done
 }
 
+@test "error_work_line_missing is in both locales, names - Work: and /setup, and s09 and --resume name it" {
+  local l body
+  for l in en ru; do
+    body="$(locale_body $l error_work_line_missing)"
+    [ -n "$body" ] || { echo "$l.md lacks error_work_line_missing"; return 1; }
+    grep -qF -- '- Work:' <<<"$body" || { echo "$l: no - Work:"; return 1; }
+    grep -qF '/setup' <<<"$body" || { echo "$l: no /setup"; return 1; }
+  done
+  run step_row s09_tasks
+  [[ "$output" == *'`wsproj::has_work_line <root>`'*'`error_work_line_missing`, exit 4'* ]] || { echo "$output"; return 1; }
+  run section '### Tasks and Docs provisioning'
+  [[ "$output" == *'`wsproj::has_work_line <root>`'*'`error_work_line_missing`'*'`/setup`'*'exit 4 with nothing created'* ]] \
+    || { echo "$output"; return 1; }
+  run section '## --resume'
+  [[ "$output" == *'`error_work_line_missing`'*'`error_work_link_missing`'*'`/setup`'* ]] || { echo "$output"; return 1; }
+}
+
 @test "SKILL.md names the Work functions, values and paths" {
   local want
   for want in '`wsproj::work_input`' '`wsproj::work_target_check' '`wsyml::tasks_name`' \

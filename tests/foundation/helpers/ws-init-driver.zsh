@@ -134,7 +134,8 @@ s07() { ( cd "$root" && "$helpers/../../../scripts/workspace-docs-regen.zsh" >&2
 
 # s09 / s09b: <block> <name> <template-subdir>. Everything counts from the root; anything already at
 # the target is kept as it is. The tasks block in the Work layout is setup's: the link or the ignored
-# folder name it has already written, and s09 only fills a Work folder with its own repo.
+# folder name it has already written, and s09 only fills a Work folder with its own repo. A Work link
+# or `- Work:` line setup never wrote stops the driver with exit 4, as the skill's s09 does.
 s09_block() {
   local block="$1" name="$2" tmpl="$3" mode bpath target dir src rel layout=legacy
   [[ "$(wsyml::get ".workspace.$block.enabled" 2>/dev/null || print true)" == true ]] || return 0
@@ -150,9 +151,15 @@ s09_block() {
     if [[ "$mode" == symlink ]]; then
       [[ -L "$dir" ]] && return 0
       print -u2 "Work link missing"
-      return 4
+      exit 4
     fi
     [[ -d "$dir/.git" ]] && return 0
+    # No `- Work:` line: setup never wrote `/Work` into .gitignore either, and s10 would commit the
+    # repo into the meta repo. Stop before anything is made.
+    if ! wsproj::has_work_line "$root"; then
+      print -u2 "Work line missing"
+      exit 4
+    fi
     mkdir -p "$dir"
     while IFS= read -r src; do
       rel="${${src#$templates_root/$tmpl/}%.tmpl}"

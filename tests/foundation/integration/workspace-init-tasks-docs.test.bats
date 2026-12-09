@@ -192,15 +192,54 @@ work_core() { echo "${SPINE_TOOLKIT_CORE:-$(ws_repo_root)/../spine-toolkit}"; }
 }
 
 @test "a Work symlink with no target stops with 4 and touches nothing" {
-  local core="$(work_core)"
-  [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
   local root="$(ws_mktemp_dir)/ws"
-  run "$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh" \
+  run env SPINE_TOOLKIT_CORE=/nonexistent "$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh" \
     "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" "$root"
   [ "$status" -eq 4 ] || { echo "$output"; return 1; }
   [[ "$output" == *"no task repository at ../myapp-work"* ]] || { echo "$output"; return 1; }
-  [ ! -e "$root/.git" ]
-  [ ! -e "$root/SPINE.md" ]
+  [ ! -e "$root" ] || { ls -A "$root"; return 1; }
+}
+
+@test "a resume to a Work sibling setup never declared stops with 4 before making Work" {
+  local core="$(work_core)"
+  [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
+  local yml="$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)"
+  local root="$(ws_mktemp_dir)/ws"
+  local driver="$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh"
+  WS_DRIVER_STOP_AT=s09_tasks run "$driver" "$yml" "$root"
+  [ "$status" -eq 75 ] || { echo "$output"; return 1; }
+  grep -qx -- '- Work: /Work' "$root/SPINE.md"
+  # an interrupted setup: the line is not there, and neither is the ignored folder
+  grep -vx -- '- Work: /Work' "$root/SPINE.md" > "$root/SPINE.md.new"
+  mv "$root/SPINE.md.new" "$root/SPINE.md"
+  rm -rf "$root/Work"
+  run "$driver" "$yml" "$root"
+  [ "$status" -eq 4 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"Work line missing"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$root/Work" ]
+  run git -C "$root" rev-parse -q --verify HEAD
+  [ "$status" -ne 0 ] || { echo "the meta repo was committed"; return 1; }
+}
+
+@test "a resume to a Work symlink whose link is gone stops with 4" {
+  local core="$(work_core)"
+  [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
+  local base="$(ws_mktemp_dir)"
+  local root="$base/ws"
+  local driver="$(ws_repo_root)/tests/foundation/helpers/ws-init-driver.zsh"
+  local yml="$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)"
+  mkdir -p "$base/myapp-work/tasks/TODO"
+  git -C "$base/myapp-work" init -q
+  WS_DRIVER_STOP_AT=s09_tasks run bash -c 'cd / && "$1" "$2" "$3"' _ "$driver" "$yml" "$root"
+  [ "$status" -eq 75 ] || { echo "$output"; return 1; }
+  [ -L "$root/Work" ]
+  rm "$root/Work"
+  run bash -c 'cd / && "$1" "$2" "$3"' _ "$driver" "$yml" "$root"
+  [ "$status" -eq 4 ] || { echo "$output"; return 1; }
+  [[ "$output" == *"Work link missing"* ]] || { echo "$output"; return 1; }
+  [ ! -e "$root/Work" ] && [ ! -L "$root/Work" ]
+  run git -C "$root" rev-parse -q --verify HEAD
+  [ "$status" -ne 0 ] || { echo "the meta repo was committed"; return 1; }
 }
 
 @test "a second pass over a finished Work workspace changes nothing" {

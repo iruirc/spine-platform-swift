@@ -353,6 +353,31 @@ YML
   [ "$status" -eq 0 ]
 }
 
+@test "has_work_line: a - Work: line counts only inside ## Paths and outside a fence" {
+  local d; d="$(ws_mktemp_dir)"
+  local yml; yml="$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)"
+  run proj "$yml" "wsproj::has_work_line"
+  [ "$status" -eq 4 ]
+  run proj "$yml" "wsproj::has_work_line '$d'"
+  [ "$status" -eq 1 ]
+  printf '# P\n\n## Paths\n\n- Roots: /Work\n- Work: /Work\n\n## Modules\n' > "$d/SPINE.md"
+  run proj "$yml" "wsproj::has_work_line '$d'"
+  [ "$status" -eq 0 ]
+  printf '# P\n\n## Paths\n\n- Roots: /Work\n\n## Modules\n\n- Work: /Work\n' > "$d/SPINE.md"
+  run proj "$yml" "wsproj::has_work_line '$d'"
+  [ "$status" -eq 1 ]
+  printf '# P\n\n## Paths\n\n```\n- Work: /Work\n```\n' > "$d/SPINE.md"
+  run proj "$yml" "wsproj::has_work_line '$d'"
+  [ "$status" -eq 1 ]
+  printf '# P\r\n\r\n## Paths  \r\n\r\n- Work: /Work -> ../w\r\n' > "$d/SPINE.md"
+  run proj "$yml" "wsproj::has_work_line '$d'"
+  [ "$status" -eq 0 ]
+  rm "$d/SPINE.md"
+  printf '## Paths\n\n- Work: /Work\n' > "$d/CLAUDE-spine-toolkit.md"
+  run proj "$yml" "wsproj::has_work_line '$d'"
+  [ "$status" -eq 0 ]
+}
+
 @test "wsproj::append_paths: a Work block gives Roots /Work and no Tasks line" {
   local y root
   for y in tasks-work-sibling tasks-work-symlink; do

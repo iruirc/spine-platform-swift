@@ -284,6 +284,35 @@ wsproj::work_input() {
   fi
 }
 
+# Exit 0 when the root's config declares the task root: a line starting `- Work:` inside `## Paths`
+# (the section found as _wsproj_section_add finds it, outside ``` / ~~~ fences). Exit 1 when the
+# line, the section or the config is absent; exit 4 on a usage error. Setup writes that line, so
+# s09 asks this before it makes a Work repo that `.gitignore` would not keep out of the meta repo.
+wsproj::has_work_line() {
+  local root="$1" file
+  if [[ -z "$root" ]]; then
+    print -u2 "wsproj::has_work_line: usage: <root>"
+    return 4
+  fi
+  file="$root/SPINE.md"
+  [[ ! -f "$file" && -f "$root/CLAUDE-spine-toolkit.md" ]] && file="$root/CLAUDE-spine-toolkit.md"
+  [[ -r "$file" ]] || return 1
+  awk '
+    function trim(x) { sub(/[ \t\r]+$/, "", x); return x }
+    function fenced(x) {
+      if (!match(x, /^(```+|~~~+)/)) return 0
+      if (fc == "") { fc = substr(x, 1, 1); fl = RLENGTH; return 1 }
+      if (substr(x, 1, 1) == fc && RLENGTH >= fl && substr(x, RLENGTH + 1) ~ /^[ \t\r]*$/) { fc = ""; return 1 }
+      return 0
+    }
+    fenced($0) || fc != "" { next }
+    trim($0) == "## Paths" { on = 1; next }
+    on && /^##? / { on = 0 }
+    on && index($0, "- Work:") == 1 { found = 1; exit }
+    END { exit !found }
+  ' "$file"
+}
+
 # Exit 4 when a Work symlink points at nothing: the target is workspace.tasks.symlink_target, used as
 # written when absolute and counted from <root> otherwise. <root> may not exist yet, so a relative
 # target is then resolved textually. Everything but Work in symlink mode returns 0.
