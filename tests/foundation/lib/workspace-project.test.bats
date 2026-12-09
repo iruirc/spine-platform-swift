@@ -302,6 +302,70 @@ YML
   [ "$(grep -c -- '^- Link: /Docs' "$root/SPINE.md")" -eq 1 ]
 }
 
+@test "work_input: folder-ignored for a Work sibling" {
+  run proj "$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)" 'wsproj::work_input'
+  [ "$status" -eq 0 ]
+  [ "$output" = "work=folder-ignored" ]
+}
+
+@test "work_input: the target and ignore for a Work symlink" {
+  run proj "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" 'wsproj::work_input'
+  [ "$status" -eq 0 ]
+  [ "$output" = $'work=../myapp-work\nwork_link=ignore' ]
+}
+
+@test "work_input: skip for the old layout and a disabled block" {
+  run proj "$(ws_fixture_path workspace-yml/grouped.yml)" 'wsproj::work_input'
+  [ "$status" -eq 0 ]
+  [ "$output" = "work=skip" ]
+  run proj "$(ws_fixture_path workspace-yml/tasks-disabled.yml)" 'wsproj::work_input'
+  [ "$status" -eq 0 ]
+  [ "$output" = "work=skip" ]
+}
+
+@test "work_target_check: 4 for a missing target, 0 for an existing one" {
+  local root; root="$(ws_mktemp_dir)/root"
+  mkdir -p "$root"
+  run proj "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" "wsproj::work_target_check '$root'"
+  [ "$status" -eq 4 ]
+  [[ "$output" == *"no task repository at ../myapp-work"* ]] || { echo "$output"; return 1; }
+  mkdir "$root/../myapp-work"
+  run proj "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" "wsproj::work_target_check '$root'"
+  [ "$status" -eq 0 ]
+  run proj "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" "wsproj::work_target_check '$(ws_mktemp_dir)/not-yet/root'"
+  [ "$status" -eq 4 ]
+}
+
+@test "work_target_check: an absolute target is used as is, the old layout is never checked" {
+  local d; d="$(ws_mktemp_dir)"
+  local yml; yml="$(ws_mktemp_dir)/workspace.yml"
+  sed "s|symlink_target: .*|symlink_target: $d/repo|" "$(ws_fixture_path workspace-yml/tasks-work-symlink.yml)" > "$yml"
+  run proj "$yml" "wsproj::work_target_check /nowhere/root"
+  [ "$status" -eq 4 ]
+  mkdir "$d/repo"
+  run proj "$yml" "wsproj::work_target_check /nowhere/root"
+  [ "$status" -eq 0 ]
+  run proj "$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)" "wsproj::work_target_check /nowhere/root"
+  [ "$status" -eq 0 ]
+  run proj "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" "wsproj::work_target_check /nowhere/root"
+  [ "$status" -eq 0 ]
+  run proj "$(ws_fixture_path workspace-yml/grouped.yml)" "wsproj::work_target_check /nowhere/root"
+  [ "$status" -eq 0 ]
+}
+
+@test "wsproj::append_paths: a Work block gives Roots /Work and no Tasks line" {
+  local y root
+  for y in tasks-work-sibling tasks-work-symlink; do
+    root="$(cfg '# T\n')"
+    run proj "$(ws_fixture_path workspace-yml/$y.yml)" "wsproj::append_paths '$root'"
+    [ "$status" -eq 0 ]
+    grep -qx -- '- Roots: /Work' "$root/SPINE.md" || { cat "$root/SPINE.md"; return 1; }
+    ! grep -q -- '^- Roots: /Tasks' "$root/SPINE.md"
+    ! grep -q -- '^- Tasks:' "$root/SPINE.md"
+    ! grep -q -- '^- Work:' "$root/SPINE.md"
+  done
+}
+
 @test "wsproj::append_paths declares no Link outside symlink mode" {
   local root; root="$(cfg '# T\n')"
   run proj "$(ws_fixture_path workspace-yml/nested-apps.yml)" "wsproj::append_paths '$root'"
@@ -326,26 +390,26 @@ YML
 @test "batch flags carry every axis the app's stack sets, and nothing it leaves out" {
   run ws_swift_init_flags "$(ws_fixture_path workspace-yml/with-project-full.yml)" ios batch
   [ "$status" -eq 0 ]
-  [ "$output" = "--no-prompt --platform=ios --main-target-name=FullApp-iOS --ui-framework=swiftui --di=factory --architecture=mvvm-coordinator --async=async-await --min-ios=17.0 --tests=swift-testing --lang=en --mode=manual --progress=normal --tasks=skip --config-dir=/r" ]
+  [ "$output" = "--no-prompt --platform=ios --main-target-name=FullApp-iOS --ui-framework=swiftui --di=factory --architecture=mvvm-coordinator --async=async-await --min-ios=17.0 --tests=swift-testing --lang=en --mode=manual --progress=normal --tasks=skip --work=skip --config-dir=/r" ]
   run ws_swift_init_flags "$(ws_fixture_path workspace-yml/with-project-full.yml)" macos batch
   [ "$status" -eq 0 ]
-  [ "$output" = "--no-prompt --platform=macos --main-target-name=FullApp-macOS --ui-framework=swiftui --di=factory --architecture=mvvm --async=async-await --min-macos=14.0 --tests=swift-testing --lang=en --mode=manual --progress=normal --tasks=skip --config-dir=/r" ]
+  [ "$output" = "--no-prompt --platform=macos --main-target-name=FullApp-macOS --ui-framework=swiftui --di=factory --architecture=mvvm --async=async-await --min-macos=14.0 --tests=swift-testing --lang=en --mode=manual --progress=normal --tasks=skip --work=skip --config-dir=/r" ]
 }
 
 @test "interactive flags pre-answer only the workspace's own questions" {
   run ws_swift_init_flags "$(ws_fixture_path workspace-yml/with-project-full.yml)" ios interactive
   [ "$status" -eq 0 ]
-  [ "$output" = "--platform=ios --main-target-name=FullApp-iOS --tests=swift-testing --lang=en --mode=manual --progress=normal --tasks=skip --config-dir=/r" ]
+  [ "$output" = "--platform=ios --main-target-name=FullApp-iOS --tests=swift-testing --lang=en --mode=manual --progress=normal --tasks=skip --work=skip --config-dir=/r" ]
 }
 
 @test "tests: the app's own answer in batch, the workspace's otherwise; short-form repo resolves" {
   local y="$(ws_fixture_path workspace-yml/with-project-stack-tests.yml)"
   run ws_swift_init_flags "$y" ios batch
-  [ "$output" = "--no-prompt --platform=ios --main-target-name=ST-ios --di=plain --tests=quick-nimble --lang=ru --mode=auto --progress=quiet --tasks=skip --config-dir=/r" ]
+  [ "$output" = "--no-prompt --platform=ios --main-target-name=ST-ios --di=plain --tests=quick-nimble --lang=ru --mode=auto --progress=quiet --tasks=skip --work=skip --config-dir=/r" ]
   run ws_swift_init_flags "$y" ios interactive
   [[ "$output" == *"--tests=xctest "* ]] || return 1
   run ws_swift_init_flags "$y" macos batch
-  [ "$output" = "--no-prompt --platform=macos --main-target-name=ST-macos --tests=xctest --lang=ru --mode=auto --progress=quiet --tasks=skip --config-dir=/r" ]
+  [ "$output" = "--no-prompt --platform=macos --main-target-name=ST-macos --tests=xctest --lang=ru --mode=auto --progress=quiet --tasks=skip --work=skip --config-dir=/r" ]
 }
 
 @test "swift_init_flags hands the config root to swift-init in both modes and refuses to run without one" {

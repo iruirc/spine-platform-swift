@@ -72,6 +72,8 @@ swift-init [--no-prompt]
            [--tasks=create|skip]
            [--docs-map=create|skip]
            [--directions=<path>|skip]
+           [--work=folder|folder-ignored|<path>|skip]
+           [--work-link=commit|ignore]
            [--config-dir=<dir>]
            [<output-dir>]
 ```
@@ -81,12 +83,12 @@ swift-init [--no-prompt]
 - **No flags** → existing interactive Q&A unchanged.
 - **`--no-prompt` without all decision-flags** → apply per-platform defaults (selected via `--platform=` value) and proceed without Q&A. **`--platform=` is required when `--no-prompt` is set**; if absent, exit 2 with error "platform is required when --no-prompt is set".
 - **Flags present without `--no-prompt`** → flags act as Q&A defaults but Q&A still runs for missing decisions (legacy compat).
-- **`--lang`, `--mode`, `--progress`, `--tasks`, `--docs-map`, `--directions`** → never asked by this agent: each goes unread into the same-named field of `spine-toolkit:setup`'s `## Input` (`--docs-map` into `docs_map`, `--directions` into `directions`). Absent in an interactive run → the field is left out and setup asks, as it would anyway. Absent under `--no-prompt` → `en`, `manual`, `normal`, `skip`, `skip`, `skip`, by the same rule that gives `--no-prompt` its stack defaults. `workspace-init` passes `--tasks=skip`: a workspace keeps one shared task root beside its repos.
+- **`--lang`, `--mode`, `--progress`, `--tasks`, `--docs-map`, `--directions`, `--work`, `--work-link`** → never asked by this agent: each goes unread into the same-named field of `spine-toolkit:setup`'s `## Input` (`--docs-map` into `docs_map`, `--directions` into `directions`, `--work-link` into `work_link`). Absent in an interactive run → the field is left out and setup asks, as it would anyway. Absent under `--no-prompt` → `en`, `manual`, `normal`, `skip`, `skip`, `skip`, `skip`, by the same rule that gives `--no-prompt` its stack defaults. `workspace-init` passes `--tasks=skip`: a workspace keeps one shared task root beside its repos.
 - **`--main-target-name=<name>`** → overrides the auto-derived project / main-target / `.xcodeproj` name. When present: `project.yml` `name:` field, the single app target name, the scheme name, and the resulting `<name>.xcodeproj` all use `<name>` verbatim. When absent: fall back to the basename of `<output-dir>` (or the basename of `cwd` if no output-dir is supplied) for both target name and `.xcodeproj`. `workspace-init` passes this flag set to `apps.<platform>.repo` so multiple platform-specific app repos within one workspace do not collide on the same `.xcodeproj` filename when opened side-by-side in Xcode.
 - **`--architecture=mvvm-coordinator`** → a retired synonym of `mvvm`, still accepted because existing `workspace.yml` files carry it. It scaffolds exactly what `mvvm` does: navigation follows `--ui-framework`.
 - **Output dir** defaults to `cwd` per existing behavior.
 - **`--config-dir=<dir>`** → `<dir>` is an absolute path; a relative one is resolved against the cwd before anything else uses it, since this agent changes directory and the config must stay in the one folder the caller meant. The toolkit config lives in `<dir>` instead of the artifact's root; `workspace-init` passes the workspace root, run from inside the app folder it holds. There is no CLAUDE.md in the artifact, and no `SPINE.md` either: one config serves the whole folder `<dir>` names. What happens depends on `<dir>/SPINE.md`:
-  - **absent** → invoke `spine-toolkit:setup` with `<dir>` — not the artifact's root — as the working directory, with `tasks = skip`, `docs_map = skip` and `directions = skip` whatever `--tasks`, `--docs-map` and `--directions` say. Setup writes `SPINE.md` and the user-owned `CLAUDE.md` / `AGENTS.md` into `<dir>`; this agent writes none into the artifact.
+  - **absent** → invoke `spine-toolkit:setup` with `<dir>` — not the artifact's root — as the working directory, with `tasks = skip`, `docs_map = skip` and `directions = skip` whatever `--tasks`, `--docs-map` and `--directions` say, and `work` and `work_link` from `--work` and `--work-link` as given. Setup writes `SPINE.md` and the user-owned `CLAUDE.md` / `AGENTS.md` into `<dir>`; this agent writes none into the artifact.
   - **present** → do not invoke `spine-toolkit:setup`: the config already exists and a second run would rewrite it. Add this artifact to `## Modules` of `<dir>/SPINE.md` instead. `<platform-root>` is the plugin root one directory above this file; resolve it from the loaded agent location, not from the working directory. In one `zsh` command, source `<platform-root>/templates/workspace/lib/workspace-yml-parser.zsh`, `workspace-docs.zsh`, `workspace-doc-markers.zsh` and `workspace-project.zsh`, run `wsyml::load "<dir>/workspace.yml"`, then `wsproj::append_module "<dir>" <platform> <Axis=value>...` — `<platform>` is the `--platform` value (`ios` or `macos`), and each `<Axis=value>` takes its axis from the capitalised axis name, as `swift-setup` writes it under `## Stack` (`UI`, `Async`, `DI`, `Architecture`, `Baseline`, `Tests`) and its value from **Flag values in `## Stack`**; a `—` cell has no catalog value, so that axis gets no argument. The function is idempotent: a row for this repo already there is left as it is.
   - Without the flag, none of this applies: setup runs in the artifact's root, as **Generated Artifacts** describes.
 
@@ -147,7 +149,7 @@ Batch from workspace-init for an iOS app with full stack from yml:
 ```
 swift-init --no-prompt --platform=ios --ui-framework=swiftui --di=factory \
            --architecture=mvvm --async=async-await --min-ios=17.0 \
-           --lang=en --mode=manual --progress=normal --tasks=skip \
+           --lang=en --mode=manual --progress=normal --tasks=skip --work=skip \
            ../FullApp-iOS
 ```
 
@@ -155,13 +157,13 @@ Batch from workspace-init for a macOS app with empty yml stack (all defaults):
 ```
 swift-init --no-prompt --platform=macos --ui-framework=swiftui --di=factory \
            --architecture=mvvm --async=async-await --min-macos=14.0 \
-           --lang=en --mode=manual --progress=normal --tasks=skip \
+           --lang=en --mode=manual --progress=normal --tasks=skip --work=skip \
            ../FullApp-macOS
 ```
 
 ## Generated Artifacts
 
-Both Markdown config files belong to spine-toolkit, not to this agent: after the Swift artifact is on disk, invoke `spine-toolkit:setup` with the artifact's root — `<output-dir>`, or the cwd when none was given — as the working directory, and fill its `## Input` with the answers already collected — `platform` = `spine-platform-swift`, `stack`, and whatever `--lang`, `--mode`, `--progress`, `--tasks`, `--docs-map` and `--directions` supplied (see **Non-Interactive Flags**) — so it renders them from its own templates without re-asking. It owns where those templates live and what each section must contain; composing the files here would drift from them the day the toolkit adds a section. With `--config-dir=<dir>` the working directory and the whole step are the ones its **Behavior** bullet gives. Spell the `stack` values from **Flag values in `## Stack`** — the manifest's `## Axes` spelling — and omit an axis whose cell there is `—`. An axis you omit or mis-spell is asked once by `swift-setup` — the designed fall-through, and cheaper than a `## Stack` line `spine-toolkit:stack-detect` will never match.
+Both Markdown config files belong to spine-toolkit, not to this agent: after the Swift artifact is on disk, invoke `spine-toolkit:setup` with the artifact's root — `<output-dir>`, or the cwd when none was given — as the working directory, and fill its `## Input` with the answers already collected — `platform` = `spine-platform-swift`, `stack`, and whatever `--lang`, `--mode`, `--progress`, `--tasks`, `--docs-map`, `--directions`, `--work` and `--work-link` supplied (see **Non-Interactive Flags**) — so it renders them from its own templates without re-asking. It owns where those templates live and what each section must contain; composing the files here would drift from them the day the toolkit adds a section. With `--config-dir=<dir>` the working directory and the whole step are the ones its **Behavior** bullet gives. Spell the `stack` values from **Flag values in `## Stack`** — the manifest's `## Axes` spelling — and omit an axis whose cell there is `—`. An axis you omit or mis-spell is asked once by `swift-setup` — the designed fall-through, and cheaper than a `## Stack` line `spine-toolkit:stack-detect` will never match.
 
 For every mode:
 - Folder structure matching the chosen mode and architecture

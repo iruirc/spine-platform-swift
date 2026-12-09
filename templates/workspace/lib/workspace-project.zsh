@@ -1,8 +1,10 @@
 #!/usr/bin/env zsh
 # workspace-project.zsh — project-repo helpers (deps injection) and the edits of the root config.
 # Public API: wsproj::package_path, wsproj::inject_deps, wsproj::append_workspace_meta,
-#   wsproj::append_module, wsproj::append_paths, wsproj::swift_init_flags
-# swift_init_flags needs workspace-package.zsh loaded (wspkg::tests_kind); package_path, append_module
+#   wsproj::append_module, wsproj::append_paths, wsproj::work_input, wsproj::work_target_check,
+#   wsproj::swift_init_flags
+# swift_init_flags needs workspace-package.zsh loaded (wspkg::tests_kind); work_input and
+# work_target_check use wsyml::tasks_layout; package_path, append_module
 # and append_paths need workspace-docs.zsh; append_workspace_meta needs workspace-doc-markers.zsh.
 
 # The path from the app repo to a package, as project.yml's `packages.<name>.path` needs it. Both
@@ -201,8 +203,8 @@ wsproj::append_module() {
 # Adds the folders of the workspace to `## Paths`: one `- External packages: /<dir>/*` per package
 # folder (`packages` when a package sits outside every group, each group's dir otherwise) and one
 # `- Roots: /<dir>` per enabled Tasks/Docs block (its path in path mode, else the default name), and
-# `- Tasks: /<path>` besides when the tasks block is in path mode at a path other than `Tasks`.
-# Idempotent per line.
+# `- Tasks: /<path>` besides when the tasks block is in path mode at a path other than `Tasks`. A Work
+# block names `/Work` in `Roots` and writes no `- Tasks:` or `- Work:` line. Idempotent per line.
 wsproj::append_paths() {
   local root="$1" file g p dir block def enabled mode bpath target
   local -a dirs
@@ -231,12 +233,20 @@ wsproj::append_paths() {
     [[ "$enabled" == false ]] && continue
     mode="$(wsyml::get ".workspace.$block.mode" 2>/dev/null || echo sibling)"
     bpath="$def"
-    [[ "$mode" == path ]] && bpath="$(wsyml::get ".workspace.$block.path" 2>/dev/null || echo "$def")"
+    if [[ "$block" == tasks ]]; then
+      # The folder is Work or Tasks by layout; only path mode names a folder of its own, anywhere.
+      bpath="$(wsyml::tasks_name)"
+      [[ "$mode" == path ]] && bpath="$(wsyml::get ".workspace.tasks.path" 2>/dev/null || echo "$def")"
+    elif [[ "$mode" == path ]]; then
+      bpath="$(wsyml::get ".workspace.$block.path" 2>/dev/null || echo "$def")"
+    fi
     bpath="${bpath#./}"
     _wsproj_section_add "$file" "## Paths" "- Roots: /${bpath%/}" || return $?
     # The toolkit reads its task root from `- Tasks:`: a path-mode root that is not the default
-    # folder is named there too, or the toolkit would look in <root>/Tasks.
-    if [[ "$block" == tasks && "$mode" == path && "${bpath%/}" != "$def" ]]; then
+    # folder is named there too, or the toolkit would look in <root>/Tasks. A Work root has no such
+    # line: setup writes its `- Work:` from the `work` answer.
+    if [[ "$block" == tasks && "$mode" == path && "${bpath%/}" != "$def" \
+          && "$(wsyml::tasks_layout)" == legacy ]]; then
       _wsproj_section_add "$file" "## Paths" "- Tasks: /${bpath%/}" "- Tasks:" || return $?
     fi
     # A Docs symlink is declared, so the toolkit knows the link is meant and where it points. The
@@ -248,6 +258,64 @@ wsproj::append_paths() {
       fi
     fi
   done
+}
+
+# What setup's `work` and `work_link` take for this workspace, one `key=value` per line: a Work
+# sibling is `work=folder-ignored`, a Work symlink is `work=<symlink_target>` and `work_link=ignore`
+# (the link is always ignored in git), anything else, a disabled block included, is `work=skip`.
+# The platform never writes the `- Work:` line itself: setup does, from these answers.
+wsproj::work_input() {
+  local mode target
+  if [[ -z "${_WSYML_STATE[json]:-}" ]]; then
+    print -u2 "wsproj::work_input: no workspace.yml loaded"
+    return 4
+  fi
+  if [[ "$(wsyml::tasks_layout)" != work ]]; then
+    print -r -- "work=skip"
+    return 0
+  fi
+  mode="$(wsyml::get '.workspace.tasks.mode' 2>/dev/null)" || mode=sibling
+  if [[ "$mode" == symlink ]]; then
+    target="$(wsyml::get '.workspace.tasks.symlink_target' 2>/dev/null)" || target=""
+    print -r -- "work=$target"
+    print -r -- "work_link=ignore"
+  else
+    print -r -- "work=folder-ignored"
+  fi
+}
+
+# Exit 4 when a Work symlink points at nothing: the target is workspace.tasks.symlink_target, used as
+# written when absolute and counted from <root> otherwise. <root> may not exist yet, so a relative
+# target is then resolved textually. Everything but Work in symlink mode returns 0.
+wsproj::work_target_check() {
+  local root="$1" mode target full
+  if [[ -z "$root" ]]; then
+    print -u2 "wsproj::work_target_check: usage: <root>"
+    return 4
+  fi
+  if [[ -z "${_WSYML_STATE[json]:-}" ]]; then
+    print -u2 "wsproj::work_target_check: no workspace.yml loaded"
+    return 4
+  fi
+  [[ "$(wsyml::tasks_layout)" == work ]] || return 0
+  mode="$(wsyml::get '.workspace.tasks.mode' 2>/dev/null)" || mode=sibling
+  [[ "$mode" == symlink ]] || return 0
+  target="$(wsyml::get '.workspace.tasks.symlink_target' 2>/dev/null)" || target=""
+  if [[ -z "$target" ]]; then
+    print -u2 "no task repository: workspace.tasks.symlink_target is empty"
+    return 4
+  fi
+  if [[ "$target" == /* ]]; then
+    full="$target"
+  elif [[ -d "$root" ]]; then
+    full="$root/$target"
+  else
+    full="${${root:a}%/}/$target"
+    full="${full:a}"
+  fi
+  [[ -d "$full" ]] && return 0
+  print -u2 "no task repository at $target"
+  return 4
 }
 
 # The flags s06b invokes swift-init with; --config-dir points swift-init at the workspace root, where
@@ -275,6 +343,11 @@ wsproj::swift_init_flags() {
     v="$(wsyml::get ".project.apps.$key.stack.tests" 2>/dev/null)" && tests="$v"
   fi
   out+=(--tests=$tests --lang=$(wsyml::toolkit lang) --mode=$(wsyml::toolkit mode)
-        --progress=$(wsyml::toolkit progress) --tasks=skip --config-dir=$root)
+        --progress=$(wsyml::toolkit progress) --tasks=skip)
+  # The Work layout reaches setup as its `work` and `work_link` answers, in both modes.
+  for v in ${(f)"$(wsproj::work_input)"}; do
+    out+=(--${${v%%=*}//_/-}=${v#*=})
+  done
+  out+=(--config-dir=$root)
   print -r -- "${(j: :)out}"
 }

@@ -5,10 +5,13 @@
 load "$(dirname "$BATS_TEST_FILENAME")/../helpers/ws-test-helpers"
 
 setup() {
+  WS_TEST_TMPDIRS=()
   ROOT="$(cd -- "$(dirname -- "$BATS_TEST_FILENAME")/../../.." && pwd)"
   WS="$ROOT/skills/workspace-init/SKILL.md"
   INIT="$ROOT/agents/swift-init.md"
 }
+
+teardown() { ws_cleanup_tmpdirs; }
 
 # The row of workspace-init's step table whose first cell is the given step id.
 step_row() { grep -E "^\| $1 \|" "$WS"; }
@@ -55,19 +58,26 @@ step_row() { grep -E "^\| $1 \|" "$WS"; }
   done
 }
 
-@test "swift-init offers all six setup answers as flags" {
+@test "swift-init offers all setup answers as flags" {
   for flag in '--lang=en|ru' '--mode=manual|auto' '--progress=quiet|normal|live' \
-              '--tasks=create|skip' '--docs-map=create|skip' '--directions=<path>|skip'; do
+              '--tasks=create|skip' '--docs-map=create|skip' '--directions=<path>|skip' \
+              '--work=folder|folder-ignored|<path>|skip' '--work-link=commit|ignore'; do
     grep -qF -- "[$flag]" "$INIT" || { echo "flag list lacks [$flag]"; return 1; }
   done
 }
 
 @test "under --no-prompt an absent answer takes its default, not a question" {
-  grep -qF '`en`, `manual`, `normal`, `skip`, `skip`, `skip`' "$INIT"
+  grep -qF '`en`, `manual`, `normal`, `skip`, `skip`, `skip`, `skip`' "$INIT"
 }
 
 @test "the config-dir branch keeps directions out of the app repo" {
   grep -F -- '**absent**' "$INIT" | grep -qF '`directions = skip`'
+}
+
+@test "the config-dir branch forwards --work and --work-link" {
+  line="$(grep -F -- '**absent**' "$INIT")"
+  grep -qF '`work`' <<<"$line" || { echo "$line"; return 1; }
+  grep -qF '`work_link`' <<<"$line" || { echo "$line"; return 1; }
 }
 
 @test "the setup call forwards --directions" {
@@ -79,6 +89,33 @@ step_row() { grep -E "^\| $1 \|" "$WS"; }
   [[ "$output" == *"--tasks=skip"* ]] || { echo "interactive flags lack --tasks=skip"; return 1; }
   run ws_swift_init_flags "$(ws_fixture_path workspace-yml/with-project-full.yml)" ios batch
   [[ "$output" == *"--tasks=skip"* ]] || { echo "batch flags lack --tasks=skip"; return 1; }
+}
+
+@test "workspace-init passes --work in both modes" {
+  local mode yml
+  for mode in interactive batch; do
+    run ws_swift_init_flags "$(ws_fixture_path workspace-yml/with-project-full.yml)" ios $mode
+    [[ "$output" == *"--work=skip"* ]] || { echo "$mode: $output"; return 1; }
+  done
+  yml="$(ws_mktemp_dir)/workspace.yml"
+  cat > "$yml" <<'YML'
+workspace:
+  name: WorkProj
+  tasks: { enabled: true, mode: symlink, path: ./Work, symlink_target: ../myapp-work }
+remotes: [origin]
+packages:
+  - { name: A, archetype: api-contract, git: { origin: x }, version: 0.1.0 }
+project:
+  name: MyApp
+  apps:
+    ios: MyApp-iOS
+YML
+  for mode in interactive batch; do
+    run ws_swift_init_flags "$yml" ios $mode
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"--work=../myapp-work"* ]] || { echo "$mode: $output"; return 1; }
+    [[ "$output" == *"--work-link=ignore"* ]] || { echo "$mode: $output"; return 1; }
+  done
 }
 
 @test "no file names the flag that --tasks replaced" {
