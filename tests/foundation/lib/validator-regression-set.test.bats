@@ -115,9 +115,9 @@ setup() {
 }
 
 # 2.55.0 shipped the lint-validation-scope.sh that accepts the none row swift-validator writes; 2.56.0 adds the directions answer to setup and <Tasks>, the configurable task root.
-@test "the toolkit floor is 2.56.0" {
-  grep -qF '{ "name": "spine-toolkit", "version": ">=2.56.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
-    || { echo "the spine-toolkit floor is not >=2.56.0 <3"; return 1; }
+@test "the toolkit floor is 2.66.0" {
+  grep -qF '{ "name": "spine-toolkit", "version": ">=2.66.0 <3" }' "$ROOT/.claude-plugin/plugin.json" \
+    || { echo "the spine-toolkit floor is not >=2.66.0 <3"; return 1; }
 }
 
 @test "PASSED allows the known failures outside the task, PASSED_WITH_FLAKES needs a flake with no entry" {

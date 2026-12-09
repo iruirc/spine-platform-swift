@@ -42,9 +42,10 @@ setup() {
   # 2.55.0: core's lint-validation-scope.sh accepts the none row the validator writes.
   # 2.56.0: core adds the directions answer to setup, which swift-init and workspace-init pass,
   # and defines <Tasks>, the configurable task root, which the agents and skills now name.
+  # 2.66.0: core reads the `- Link:` lines of ## Paths, which workspace-init writes for a Docs symlink.
   run python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["dependencies"]; print([x["version"] for x in d if x["name"]=="spine-toolkit"][0])' "$ROOT/.claude-plugin/plugin.json"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$output" = ">=2.56.0 <3" ] || { echo "floor: $output"; return 1; }
+  [ "$output" = ">=2.66.0 <3" ] || { echo "floor: $output"; return 1; }
 }
 
 @test "the vendored manifest lint is the copy that knows the Driver block" {
