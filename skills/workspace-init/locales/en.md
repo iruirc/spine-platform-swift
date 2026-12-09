@@ -86,13 +86,13 @@ Test framework this workspace is generated with — its packages, and the apps i
 Provision a shared task root in the workspace (beside the app and package repos)? (Y/N, default Y)
 
 ## qa_tasks_mode
-How should the task root be created? [sibling = mkdir + git init in the workspace root (default) | path = same, but at a custom relative path | symlink = ln -s to an external folder]
+How should the task root be created? [sibling = a Work repo in the workspace root, tasks under Work/tasks (default) | path = the old layout: a task repo at a custom relative path, not ./Work | symlink = Work links to an existing external task repository]
 
 ## qa_tasks_path
 Task root directory path (relative to the workspace root, default ./Tasks):
 
 ## qa_tasks_symlink_target
-Symlink target for the task root (absolute, or relative to the workspace root and allowed to contain .., e.g. ../../Tasks):
+Target of the Work link (absolute, or relative to the workspace root and allowed to contain .., e.g. ../../<name>-Work). The target must already exist:
 
 ## qa_docs_enabled
 Provision a shared Docs/ folder in the workspace root (beside the app and package repos)? (Y/N, default Y)
@@ -166,3 +166,12 @@ swift-init failed for {app}: {details}
 
 ## error_xcodegen_missing
 xcodegen not on PATH (required for project generation when project block is present). Install: brew install xcodegen
+
+## qa_tasks_symlink_target_missing
+No task repository at {target} (counted from the workspace root). Create it first, or give another target:
+
+## error_work_target_missing
+No task repository at {target}; create it and run workspace-init --resume. Nothing was created. exit 4.
+
+## error_work_link_missing
+Work is not a link to {target}: setup did not finish declaring the task repository. Run /setup in the workspace root, then workspace-init --resume. exit 4.

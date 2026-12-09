@@ -86,13 +86,13 @@ URL внешней зависимости:
 Создать общий корень задач в workspace (рядом с репо приложений и пакетов)? (Y/N, по умолчанию Y)
 
 ## qa_tasks_mode
-Как создавать корень задач? [sibling = mkdir + git init в корне workspace (по умолчанию) | path = то же, но по произвольному относительному пути | symlink = ln -s на внешнюю папку]
+Как создавать корень задач? [sibling = репо Work в корне workspace, задачи в Work/tasks (по умолчанию) | path = старая раскладка: репо задач по произвольному относительному пути, не ./Work | symlink = Work ссылается на уже существующий внешний репозиторий задач]
 
 ## qa_tasks_path
 Путь к корню задач (относительно корня workspace, по умолчанию ./Tasks):
 
 ## qa_tasks_symlink_target
-Цель symlink для корня задач (абсолютный путь или относительный от корня workspace, можно с .., например ../../Tasks):
+Цель ссылки Work (абсолютный путь или относительный от корня workspace, можно с .., например ../../<name>-Work). Цель должна уже существовать:
 
 ## qa_docs_enabled
 Создать общую Docs/-папку в корне workspace (рядом с репо приложений и пакетов)? (Y/N, по умолчанию Y)
@@ -166,3 +166,12 @@ swift-init упал для {app}: {details}
 
 ## error_xcodegen_missing
 xcodegen не найден в PATH (нужен для генерации project'а при наличии project-блока). Установка: brew install xcodegen
+
+## qa_tasks_symlink_target_missing
+Нет репозитория задач по {target} (считая от корня workspace). Сначала создай его или укажи другую цель:
+
+## error_work_target_missing
+Нет репозитория задач по {target}; создай его и запусти workspace-init --resume. Ничего не создано. exit 4.
+
+## error_work_link_missing
+Work не ссылка на {target}: setup не закончил объявлять репозиторий задач. Запусти /setup в корне workspace, затем workspace-init --resume. exit 4.
