@@ -87,7 +87,7 @@ content() {
     REPOS)
       case "${4:t}" in
         bootstrap.sh) wsdocs::repos ;;
-        .gitignore) wsdocs::gitignore_repos ;;
+        .gitignore) wsdocs::gitignore_block "$4" ;;
         *) print -u2 "workspace-docs-regen: ${4}: no content for a REPOS marker in this file (only bootstrap.sh and .gitignore carry one)"; return 4 ;;
       esac ;;
     META) wsdocs::repo_map ;;

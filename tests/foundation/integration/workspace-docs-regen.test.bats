@@ -276,6 +276,33 @@ old_layout() {
   [ "$status" -eq 0 ]
 }
 
+# Docs as a symlink, the mode `links.sh declare Docs ignore` writes /Docs below the block for.
+docs_symlink() {
+  cd "$META"
+  yq -i '.workspace.docs = {"enabled": true, "mode": "symlink", "symlink_target": "../Docs"}' workspace.yml
+  run "$REGEN"
+  [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+}
+
+@test "a /Docs that links.sh wrote below the block is not repeated inside it" {
+  docs_symlink
+  printf '/Docs\n' >> .gitignore
+  run "$REGEN"
+  [ "$status" -eq 0 ]
+  [ "$(grep -cFx /Docs .gitignore)" -eq 1 ] || { cat .gitignore; return 1; }
+  [ "$(tail -n 1 .gitignore)" = /Docs ]
+  run "$REGEN"
+  [ "${lines[${#lines[@]}-1]}" = "workspace-docs-regen: regenerated=0 drifted=0 malformed=0 missing=0 pending=0" ]
+  run "$REGEN" --check
+  [ "$status" -eq 0 ]
+}
+
+@test "a symlinked Docs with no outside line goes into the block" {
+  docs_symlink
+  [ "$(grep -cFx /Docs .gitignore)" -eq 1 ]
+  sed -n '/^# WORKSPACE_REPOS_BEGIN$/,/^# WORKSPACE_REPOS_END$/p' .gitignore | grep -Fxq /Docs
+}
+
 @test "bootstrap.sh is still executable after a regen that rewrites it" {
   [ -x "$META/bootstrap.sh" ] || { echo "the generated bootstrap.sh is not executable"; return 1; }
   printf '%s\n' 'stale-path	stale-url' | zsh -c "source '$(ws_lib_path workspace-doc-markers.zsh)'; wsmark::write '$META/bootstrap.sh' REPOS"
