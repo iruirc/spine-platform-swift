@@ -358,6 +358,64 @@ YML
   grep -qx -- '/Docs' <<<"$output" || { echo "$output"; return 1; }
 }
 
+# Usage: block <.gitignore> — wsdocs::gitignore_block on the Docs-symlink fixture, whose
+# gitignore_repos is /packages/A then /Docs.
+block() { docs "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" "wsdocs::gitignore_block '$1'"; }
+
+@test "gitignore_block: /Docs outside the markers in any of its four forms is left out of the block" {
+  local gi="$(ws_mktemp_dir)/.gitignore" form
+  for form in /Docs Docs Docs/ /Docs/; do
+    printf '%s\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n' "$form" > "$gi"
+    run block "$gi"
+    [ "$status" -eq 0 ]
+    [ "$output" = '/packages/A' ] || { echo "$form: $output"; return 1; }
+  done
+}
+
+@test "gitignore_block: an outside line after the END marker, with trailing spaces or CRLF, counts too" {
+  local d="$(ws_mktemp_dir)"
+  printf '# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n/Docs\n' > "$d/after"
+  printf '/Docs   \n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n' > "$d/spaces"
+  printf '.build/\r\n# WORKSPACE_REPOS_BEGIN\r\n/packages/A\r\n# WORKSPACE_REPOS_END\r\n/Docs\r\n' > "$d/crlf"
+  for f in after spaces crlf; do
+    run block "$d/$f"
+    [ "$status" -eq 0 ]
+    [ "$output" = '/packages/A' ] || { echo "$f: $output"; return 1; }
+  done
+}
+
+@test "gitignore_block: a package line above the block is left out too" {
+  local gi="$(ws_mktemp_dir)/.gitignore"
+  printf '/packages/A\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n' > "$gi"
+  run block "$gi"
+  [ "$output" = '/Docs' ] || { echo "$output"; return 1; }
+}
+
+@test "gitignore_block: a line only inside the block, a comment and a negation do not count" {
+  local gi="$(ws_mktemp_dir)/.gitignore"
+  printf '# /Docs\n!/Docs\n# WORKSPACE_REPOS_BEGIN\n/Docs\n# WORKSPACE_REPOS_END\n' > "$gi"
+  run block "$gi"
+  [ "$output" = $'/packages/A\n/Docs' ] || { echo "$output"; return 1; }
+}
+
+@test "gitignore_block: unrelated outside lines, no pair, or no file change nothing" {
+  local d="$(ws_mktemp_dir)" f
+  printf '/build\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n' > "$d/unrelated"
+  printf '/Docs\n/packages/A\n' > "$d/nopair"
+  for f in unrelated nopair absent; do
+    run block "$d/$f"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'/packages/A\n/Docs' ] || { echo "$f: $output"; return 1; }
+  done
+}
+
+@test "gitignore_block: /Docs twice outside drops the block line once" {
+  local gi="$(ws_mktemp_dir)/.gitignore"
+  printf '/Docs\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\nDocs/\n' > "$gi"
+  run block "$gi"
+  [ "$output" = '/packages/A' ] || { echo "$output"; return 1; }
+}
+
 @test "code_workspace_folders: the Work folder for both Work modes" {
   local f
   for f in tasks-work-sibling tasks-work-symlink; do

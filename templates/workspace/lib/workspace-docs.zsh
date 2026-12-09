@@ -4,7 +4,7 @@
 # Public API: wsdocs::find_workspace_yml, wsdocs::refuse_old_layout, wsdocs::migration_guide,
 #   wsdocs::pkg_dir, wsdocs::rel_between, wsdocs::apps, wsdocs::app_dir, wsdocs::app_xcodeproj, wsdocs::app_url,
 #   wsdocs::pkg_list, wsdocs::layers, wsdocs::graph,
-#   wsdocs::repos, wsdocs::gitignore_repos, wsdocs::repo_map,
+#   wsdocs::repos, wsdocs::gitignore_repos, wsdocs::gitignore_block, wsdocs::repo_map,
 #   wsdocs::clone, wsdocs::fragment, wsdocs::pkg_header, wsdocs::pkg_deps, wsdocs::pkg_meta,
 #   wsdocs::pkg_boundary, wsdocs::pkg_public_api, wsdocs::xcworkspace, wsdocs::code_workspace_folders
 
@@ -163,6 +163,45 @@ wsdocs::gitignore_repos() {
     while [[ "$rpath" == ./* ]]; do rpath="${rpath#./}"; done
     print -r -- "/${rpath%/}"
   done
+}
+
+# The REPOS block of <file>, a .gitignore: gitignore_repos without the lines the file already holds
+# outside the WORKSPACE_REPOS pair. `/Docs` has two writers: `links.sh declare … ignore` of the
+# toolkit appends it below the block, and the block would repeat it. A line outside the markers is
+# its writer's, so the block leaves it out. Lines match as the toolkit's `ignore_path` matches them:
+# surrounding whitespace and every leading and trailing `/` stripped, so `Docs`, `/Docs`, `Docs/` and
+# `/Docs/` are one entry. No file, or no pair in it, leaves the block as gitignore_repos prints it.
+wsdocs::gitignore_block() {
+  local file="$1" line key inside=0 paired=0
+  local -A outside
+  local -a seen
+  if [[ -f "$file" ]]; then
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      line="${line%$'\r'}"
+      if [[ "$line" == '# WORKSPACE_REPOS_BEGIN' ]]; then inside=1; paired=1; continue; fi
+      if [[ "$line" == '# WORKSPACE_REPOS_END' ]]; then inside=0; continue; fi
+      (( inside )) || seen+=("$line")
+    done < "$file"
+  fi
+  if (( paired )); then
+    for line in "${seen[@]}"; do
+      key="$(wsdocs::_gitignore_key "$line")"
+      [[ -n "$key" ]] && outside[$key]=1
+    done
+  fi
+  wsdocs::gitignore_repos | while IFS= read -r line; do
+    key="$(wsdocs::_gitignore_key "$line")"
+    [[ -n "$key" && -n "${outside[$key]-}" ]] || print -r -- "$line"
+  done
+}
+
+# The key a .gitignore line is matched by in gitignore_block.
+wsdocs::_gitignore_key() {
+  setopt localoptions extendedglob
+  local k="$1"
+  k="${k##[[:space:]]#}"; k="${k%%[[:space:]]#}"
+  k="${k##/#}"; k="${k%%/#}"
+  print -r -- "$k"
 }
 
 # The repo map of `## Workspace meta`: where agents start, what each repository is, how to commit.
