@@ -317,7 +317,7 @@ External packages:
   [ "$output" = $'/projects/App\n/packages/OnePkg\n/Tasks\n/Docs' ] || { echo "$output"; return 1; }
 }
 
-@test "gitignore_repos: a Tasks repo in path mode by its path; a symlink and a disabled block are not ignored" {
+@test "gitignore_repos: a Tasks repo in path mode by its path; a Docs symlink is ignored, a Tasks symlink and a disabled block are not" {
   local yml="$(ws_mktemp_dir)/workspace.yml"
   cat > "$yml" <<'YML'
 workspace:
@@ -329,10 +329,17 @@ packages:
   - { name: A, archetype: library, git: { origin: x }, version: 0.1.0 }
 YML
   run docs "$yml" 'wsdocs::gitignore_repos'
-  [ "$output" = $'/packages/A\n/work/Tasks' ] || { echo "$output"; return 1; }
+  [ "$output" = $'/packages/A\n/work/Tasks\n/Docs' ] || { echo "$output"; return 1; }
   run docs "$(ws_fixture_path workspace-yml/docs-disabled.yml)" 'wsdocs::gitignore_repos'
   [[ "$output" != *'/Docs'* ]] || { echo "$output"; return 1; }
   [[ "$output" == *'/Tasks'* ]] || { echo "$output"; return 1; }
+}
+
+@test "gitignore_repos: in symlink mode Docs is ignored and Tasks is not" {
+  run docs "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" 'wsdocs::gitignore_repos'
+  [ "$status" -eq 0 ]
+  grep -qx -- '/Docs' <<<"$output" || { echo "$output"; return 1; }
+  ! grep -qx -- '/Tasks' <<<"$output" || { echo "$output"; return 1; }
 }
 
 @test "repo_map: the workspace line, one line per repository, the commit rule" {

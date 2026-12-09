@@ -139,8 +139,9 @@ wsdocs::repos() {
 }
 
 # The .gitignore entries of the repositories under the root: the ones bootstrap.sh clones, then the
-# Tasks and Docs repos of sibling and path mode. None is the meta repo's files; a Tasks or Docs
-# symlink is, so it is not listed. No trailing slash: `/p/` matches only a directory, and git takes a
+# Tasks and Docs repos of sibling and path mode, then a Docs symlink: it is declared in `## Paths`
+# and kept out of git, since its target holds the files. A Tasks symlink is the meta repo's file, so
+# it is not listed. No trailing slash: `/p/` matches only a directory, and git takes a
 # package incorporated with --symlink for a file.
 wsdocs::gitignore_repos() {
   local rpath url block def mode   # not `path`: in zsh it is tied to PATH
@@ -151,7 +152,7 @@ wsdocs::gitignore_repos() {
     [[ "$(wsyml::get ".workspace.$block.enabled" 2>/dev/null)" == false ]] && continue
     mode="$(wsyml::get ".workspace.$block.mode" 2>/dev/null || print sibling)"
     case "$mode" in
-      symlink) continue ;;
+      symlink) [[ "$block" == docs ]] && print -r -- "/$def"; continue ;;
       path) rpath="$(wsyml::get ".workspace.$block.path" 2>/dev/null || print "$def")" ;;
       *) rpath="$def" ;;
     esac

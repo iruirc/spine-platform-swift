@@ -295,6 +295,18 @@ YML
   [ "$status" -eq 0 ]
   grep -qx -- '- Roots: /Tasks' "$root/SPINE.md"
   grep -qx -- '- Roots: /Docs' "$root/SPINE.md"
+  grep -qx -- '- Link: /Docs -> ../../Docs' "$root/SPINE.md"
+  ! grep -q -- '^- Link: /Tasks' "$root/SPINE.md"
+  run proj "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" "wsproj::append_paths '$root'"
+  [ "$status" -eq 0 ]
+  [ "$(grep -c -- '^- Link: /Docs' "$root/SPINE.md")" -eq 1 ]
+}
+
+@test "wsproj::append_paths declares no Link outside symlink mode" {
+  local root; root="$(cfg '# T\n')"
+  run proj "$(ws_fixture_path workspace-yml/nested-apps.yml)" "wsproj::append_paths '$root'"
+  [ "$status" -eq 0 ]
+  ! grep -q -- '^- Link:' "$root/SPINE.md"
 }
 
 @test "wsproj::append_paths skips a line that is already there and keeps other text" {

@@ -204,7 +204,7 @@ wsproj::append_module() {
 # `- Tasks: /<path>` besides when the tasks block is in path mode at a path other than `Tasks`.
 # Idempotent per line.
 wsproj::append_paths() {
-  local root="$1" file g p dir block def enabled mode bpath
+  local root="$1" file g p dir block def enabled mode bpath target
   local -a dirs
   if [[ -z "$root" ]]; then
     print -u2 "wsproj::append_paths: usage: <root>"
@@ -238,6 +238,14 @@ wsproj::append_paths() {
     # folder is named there too, or the toolkit would look in <root>/Tasks.
     if [[ "$block" == tasks && "$mode" == path && "${bpath%/}" != "$def" ]]; then
       _wsproj_section_add "$file" "## Paths" "- Tasks: /${bpath%/}" "- Tasks:" || return $?
+    fi
+    # A Docs symlink is declared, so the toolkit knows the link is meant and where it points. The
+    # target is written as workspace.yml has it: it counts from the root, where the link sits.
+    if [[ "$block" == docs && "$mode" == symlink ]]; then
+      target="$(wsyml::get ".workspace.docs.symlink_target" 2>/dev/null)" || target=""
+      if [[ -n "$target" ]]; then
+        _wsproj_section_add "$file" "## Paths" "- Link: /Docs -> $target" "- Link: /Docs" || return $?
+      fi
     fi
   done
 }
