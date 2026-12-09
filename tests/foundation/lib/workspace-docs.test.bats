@@ -386,11 +386,22 @@ block() { docs "$(ws_fixture_path workspace-yml/tasks-docs-symlink.yml)" "wsdocs
   local d="$(ws_mktemp_dir)"
   printf '# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n/Docs\n' > "$d/after"
   printf '/Docs   \n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n' > "$d/spaces"
-  printf '.build/\r\n# WORKSPACE_REPOS_BEGIN\r\n/packages/A\r\n# WORKSPACE_REPOS_END\r\n/Docs\r\n' > "$d/crlf"
+  printf '.build/\n# WORKSPACE_REPOS_BEGIN\n/packages/A\n# WORKSPACE_REPOS_END\n/Docs\r\n' > "$d/crlf"
   for f in after spaces crlf; do
     run block "$d/$f"
     [ "$status" -eq 0 ]
     [ "$output" = '/packages/A' ] || { echo "$f: $output"; return 1; }
+  done
+}
+
+@test "gitignore_block: markers with CR are no pair, as wsmark reads them, and a leading space is part of the pattern" {
+  local d="$(ws_mktemp_dir)" f
+  printf '/Docs\r\n# WORKSPACE_REPOS_BEGIN\r\n# WORKSPACE_REPOS_END\r\n' > "$d/crmarkers"
+  printf ' /Docs\n# WORKSPACE_REPOS_BEGIN\n# WORKSPACE_REPOS_END\n' > "$d/leading"
+  for f in crmarkers leading; do
+    run block "$d/$f"
+    [ "$status" -eq 0 ]
+    [ "$output" = $'/packages/A\n/Docs' ] || { echo "$f: $output"; return 1; }
   done
 }
 
