@@ -312,7 +312,8 @@ wsyml::validate() {
   # - tasks.enabled must be boolean (default true).
   # - tasks.mode must be one of sibling|path|symlink (default sibling).
   # - tasks.path must be relative for sibling/path modes (default ./Tasks);
-  #   absolute paths and `..` segments are rejected. Ignored for symlink mode.
+  #   absolute paths and `..` segments are rejected. In symlink mode it names the link
+  #   in the root: ./Work for the Work layout; anything else keeps the old layout's link, Tasks.
   # - tasks.symlink_target is required (non-empty) for symlink mode; ignored otherwise.
   tasks_path="$(wsyml::get '.workspace.tasks.path' 2>/dev/null || echo './Tasks')"
   tasks_enabled="$(wsyml::get '.workspace.tasks.enabled' 2>/dev/null || echo 'true')"
