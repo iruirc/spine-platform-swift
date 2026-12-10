@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adapted from spine-toolkit scripts/test-foundation.sh sha256:f574f29d7be468af8697332d7b654ab0ff8a71baf8508b8fdcaf947a1b03d981
+# Adapted from spine-toolkit scripts/test-foundation.sh sha256:ce13b2fddc4818e42dbec5f6ac614e41c6fcdd884f2fd226363e2fc4dd1e3051
 # Adapted from spine-toolkit's test runner. Plugins share no code; update both or neither.
 # Run Foundation bats tests.
 # Usage: scripts/test-foundation.sh [unit|integration|all|changed|verified|touched [<file>...]]
@@ -156,10 +156,10 @@ changed_suites() {   # <label> <toolkit>
 }
 
 # Prints the test files of every suite `all` runs that carry '# changed: always' in their first 10
-# lines, one absolute path per line, sorted. The mark is for cheap checks of the whole tree, the ones
-# no single change selects because they name nothing and walk everything, the tests themselves
-# included. A file with the mark runs on every change, so an expensive one makes every `touched`
-# expensive.
+# lines, one absolute path per line, sorted. The mark is for cheap checks that walk directories, the
+# ones no single change selects by name because most edits in what they walk are named in no test,
+# the tests themselves included. A file with the mark runs on every change, so an expensive one makes
+# every `touched` expensive.
 always_tests() {
   local f tests line
   tests=("$lib"/*.bats)

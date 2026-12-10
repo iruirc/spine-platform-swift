@@ -11,11 +11,11 @@ nothing when there are none; a changed `lib/*.bats` runs itself, a fixture runs 
 a helper runs the `lib/` tests that load it, directly or through another helper. A test file with
 `# changed: always` in its first 10 lines is added to `touched`, `changed` and `verified` whenever at
 least one file changed, even when the change selected nothing, unless the selection is a whole
-directory; it is for cheap checks of the whole tree that no single change selects. A green `all` on an
-unchanged tree records it in `.git/spine-verified-trees`; so does a green `verified`, which runs the
-`changed` selection for what differs from the newest tree there in the history of `HEAD`, plus the
-tests that read the spine-toolkit checkout, and records `<tree> via <that tree>`. A release reads the
-file to skip a rerun.
+directory; it is for cheap checks that walk directories, which most edits in them do not select by
+name. A green `all` on an unchanged tree records it in `.git/spine-verified-trees`; so does a green
+`verified`, which runs the `changed` selection for what differs from the newest tree there in the
+history of `HEAD`, plus the tests that read the spine-toolkit checkout, and records
+`<tree> via <that tree>`. A release reads the file to skip a rerun.
 
 ## What a run costs
 
