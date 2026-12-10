@@ -167,10 +167,8 @@ scripts/lint-core-refs.sh . --core "$(. scripts/lib/dev-conf.sh && dev_toolkit_c
 
 `changed` runs only the suites the branch touches; the full suite, `scripts/test-foundation.sh all`,
 takes about four minutes and runs before a merge and before a release. Which change needs which
-suite, and why: `tests/foundation/README.md`. Both run one test file at a time. With GNU `parallel`
-installed (`brew install parallel`), `jobs=<N>` in `dev.local.conf` at the plugin root (git ignores
-it) runs N files at once; `dev.conf` holds the committed default, and `SPINE_TEST_JOBS=<N>`
-overrides both for one run.
+suite, and why: `tests/foundation/README.md`. Both run one test file at a time unless `jobs` asks
+for more (see Development settings below).
 
 The foundation suite also checks that the Claude Code and Codex manifests have the same plugin
 identity and release version, and that shared skills contain no runtime-only
@@ -178,12 +176,32 @@ identity and release version, and that shared skills contain no runtime-only
 manifests. Codex no longer bundles a plugin validator; validate each changed skill as
 `AGENTS.md` says.
 
-The suite reads a checkout of core: `toolkit_core=<path>` in `dev.local.conf` (relative to the
-plugin root, or absolute), or `SPINE_TOOLKIT_CORE=<path>` for one run; with neither, the one sitting
-beside this repository. A check that needs it skips when there is none.
+The suite reads a checkout of core, the one `toolkit_core` names (see Development settings below).
+A check that needs it skips when there is none.
 
 The six forked scripts under `scripts/` and `conventions/i18n.md` are **adapted forks** of
 spine-toolkit's, not copies: each records the core file it came from and that file's sha256, and CI
 goes red when the original moves, so a human decides whether the change belongs here.
 `lint-manifest.sh` checks this plugin's manifest against the contract it came from; the suite runs
 it too, so conformance is checked here rather than from core.
+
+### Development settings
+
+Settings of this machine for developing the plugin live in two files at the plugin root, read as
+`key=value` lines and never run. `dev.conf` is committed and holds the defaults, with a comment on
+each key. `dev.local.conf` is yours: git ignores it, and a key there wins over `dev.conf`. An
+environment variable wins over both for one command. An empty value counts as unset. The plugin never
+reads either file when it runs for a user.
+
+| key | variable for one command | what it sets | unset |
+|---|---|---|---|
+| `jobs` | `SPINE_TEST_JOBS` | how many test files run at once; more than 1 needs GNU `parallel` (`brew install parallel`) | 1 |
+| `toolkit_core` | `SPINE_TOOLKIT_CORE` | the spine-toolkit checkout the suite reads; relative to the plugin root, or absolute; `~` is not expanded | the spine-toolkit checkout beside this repository |
+
+```
+# dev.local.conf
+jobs=8
+toolkit_core=/path/to/spine-toolkit
+```
+
+`spine-ops/scripts/status.sh` shows each key, its value and where it came from.
