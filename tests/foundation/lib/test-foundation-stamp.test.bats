@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 # A green `test-foundation.sh all` records the tree it verified in `spine-verified-trees` under the
 # repository's common git directory. Each test builds a small repository with a copy of the script
-# and a fake `bats` first on PATH: it saves its arguments without the report options, runs $FAKE_BATS_SIDE if set and exits
-# with ${FAKE_BATS_RC:-0}. The repository path holds a space, so unquoted paths show.
+# and a fake `bats` first on PATH: it saves its arguments without the report options, runs
+# $FAKE_BATS_SIDE if set and exits with ${FAKE_BATS_RC:-0}. The repository path holds a space, so
+# unquoted paths show.
 
 bats_require_minimum_version 1.5.0
 

@@ -52,9 +52,9 @@ Table rule on top of it: a test with the `# changed: always` mark joins every `c
 not already a whole directory, when something changed. `jobs=N` in `dev.local.conf` at the plugin
 root (git ignores it), else in the committed `dev.conf`, runs the files of any mode N at a time
 (`bats --jobs N`, needs GNU parallel on `PATH`); `SPINE_TEST_JOBS=N` overrides both for one run.
-With none set they run one at a time. Whatever `jobs` is, every run records how long each test file
-took in `.git/spine-test-times` and starts the longest files first next time; files with no recorded
-time go first, and deleting the file resets the order.
+With none set they run one at a time. Whatever `jobs` is, every run records the time of each test file
+in `.git/spine-test-times`, the sum of the times of its tests, and starts the longest files first
+next time; files with no recorded time go first, and deleting the file resets the order.
 
 While iterating on one file, run it alone with `bats <file>` and narrow it with
 `bats --filter '<regex>'`.
