@@ -1,7 +1,7 @@
 #!/usr/bin/env bats
 # A green `test-foundation.sh all` records the tree it verified in `spine-verified-trees` under the
 # repository's common git directory. Each test builds a small repository with a copy of the script
-# and a fake `bats` first on PATH: it saves its arguments, runs $FAKE_BATS_SIDE if set and exits
+# and a fake `bats` first on PATH: it saves its arguments without the report options, runs $FAKE_BATS_SIDE if set and exits
 # with ${FAKE_BATS_RC:-0}. The repository path holds a space, so unquoted paths show.
 
 bats_require_minimum_version 1.5.0
@@ -24,7 +24,16 @@ setup() {
   printf '# .claude-plugin/plugin.json\n' >"$R/tests/foundation/integration/build.test.bats"
   cat >"$BATS_TEST_TMPDIR/bin/bats" <<'FAKE'
 #!/usr/bin/env bash
-printf '%s\n' "$@" >"$BATS_TEST_TMPDIR/bats-args"
+# The report options the runner adds are not part of what the tests compare: -o is saved apart.
+args=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --report-formatter) shift 2 ;;
+    -o) printf '%s\n' "$2" >"$BATS_TEST_TMPDIR/report-dir"; export REPORT_DIR="$2"; shift 2 ;;
+    *) args+=("$1"); shift ;;
+  esac
+done
+printf '%s\n' ${args[@]+"${args[@]}"} >"$BATS_TEST_TMPDIR/bats-args"
 if [ -n "${FAKE_BATS_SIDE:-}" ]; then eval "$FAKE_BATS_SIDE"; fi
 exit "${FAKE_BATS_RC:-0}"
 FAKE
@@ -35,10 +44,16 @@ FAKE
   git -C "$R" -c user.name=t -c user.email=t@t commit -qm base
 }
 
+# The test files of a suite as the runner passes them to bats: a directory is expanded, in C order.
+lib_files() { printf '%s\n' "$R"/tests/foundation/lib/*.bats | LC_ALL=C sort; }
+int_files() { printf '%s\n' "$R"/tests/foundation/integration/*.bats | LC_ALL=C sort; }
+# Both suites, as the runner orders them with no times recorded: one list, in C order.
+both_files() { { lib_files; int_files; } | LC_ALL=C sort; }
+
 @test "a green all records the tree it ran on" {
   run "$R/scripts/test-foundation.sh" all
   [ "$status" -eq 0 ]
-  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$R/tests/foundation/lib"$'\n'"$R/tests/foundation/integration" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(both_files)" ]
   [ "$(tail -1 "$S")" = "$(git -C "$R" rev-parse 'HEAD^{tree}')" ]
 }
 
@@ -202,7 +217,7 @@ verified_all() {
   commit
   run --separate-stderr "$R/scripts/test-foundation.sh" verified
   [ "$status" -eq 0 ]
-  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$R/tests/foundation/lib" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(lib_files)" ]
   grep -qF -- "verified: docs/guide.md -> unit" <<<"$stderr"
   [ "$(tail -1 "$S")" = "$(tree) via $a" ]
 }
@@ -217,7 +232,7 @@ verified_all() {
   run --separate-stderr "$R/scripts/test-foundation.sh" verified
   [ "$status" -eq 0 ]
   grep -qF -- "verified: docs/guide.md -> unit" <<<"$stderr"
-  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$R/tests/foundation/lib" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(lib_files)" ]
 }
 
 @test "a chain step takes the newest verified tree, a via line included" {
@@ -289,7 +304,7 @@ verified_all() {
   commit
   run --separate-stderr "$R/scripts/test-foundation.sh" verified
   [ "$status" -eq 0 ]
-  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(printf '%s\n' "$R/tests/foundation/lib" "$R/tests/foundation/integration")" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(both_files)" ]
 }
 
 @test "verified runs the tests that read the toolkit checkout with nothing changed beside" {
@@ -325,7 +340,7 @@ verified_all() {
   echo more >>"$R/docs/guide.md"
   run --separate-stderr "$R/scripts/test-foundation.sh" verified
   [ "$status" -eq 0 ]
-  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$R/tests/foundation/lib" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(lib_files)" ]
 }
 
 @test "verified adds the always tests beside the named ones" {
@@ -378,7 +393,7 @@ verified_all() {
   commit
   run --separate-stderr "$R/scripts/test-foundation.sh" verified
   [ "$status" -eq 0 ]
-  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$R/tests/foundation/lib" ]
+  [ "$(cat "$BATS_TEST_TMPDIR/bats-args")" = "$(lib_files)" ]
   [[ "$stderr" != *"always ->"* ]] || false
 }
 

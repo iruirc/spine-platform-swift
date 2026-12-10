@@ -35,7 +35,16 @@ setup() {
   git -C "$R" -c user.name=t -c user.email=t@t commit -qm base
   git -C "$R" checkout -q -b work
   mkdir -p "$BATS_TEST_TMPDIR/stub"
-  printf '#!/bin/sh\nprintf "%%s\\n" "$@"\n' >"$BATS_TEST_TMPDIR/stub/bats"
+  # The report options the runner adds are dropped: the selection is what is left.
+  cat >"$BATS_TEST_TMPDIR/stub/bats" <<'STUB'
+#!/bin/sh
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --report-formatter|-o) shift 2 ;;
+    *) printf '%s\n' "$1"; shift ;;
+  esac
+done
+STUB
   chmod +x "$BATS_TEST_TMPDIR/stub/bats"
   PATH="$BATS_TEST_TMPDIR/stub:$PATH"
 }
@@ -44,6 +53,13 @@ commit() {
   git -C "$R" add -A
   git -C "$R" -c user.name=t -c user.email=t@t commit -qm "$1"
 }
+
+# The test files of lib/ and integration/ as the runner passes them to bats: a whole directory is
+# expanded, in C order.
+lib_files() { printf '%s\n' "$R"/tests/foundation/lib/*.bats | LC_ALL=C sort; }
+int_files() { printf '%s\n' "$R"/tests/foundation/integration/*.bats | LC_ALL=C sort; }
+# Both suites, as the runner orders them with no times recorded: one list, in C order.
+both_files() { { lib_files; int_files; } | LC_ALL=C sort; }
 
 # Runs `touched` with the stub bats; the selection is $output, stderr is $stderr_text.
 touched() {
@@ -208,7 +224,7 @@ uses-outer2.test.bats" ]
   echo more >>"$R/scripts/a.sh"
   touched
   [ "$status" -eq 0 ]
-  [ "$(names)" = "DIR" ]
+  [ "$output" = "$(lib_files)" ]
   [ "$(grep -c 'integration' <<<"$output")" -eq 0 ]
 }
 
@@ -280,7 +296,7 @@ mark_always() {
   changed
   [ "$status" -eq 0 ]
   # orphan.sh falls to the rule for anything else, so unit runs and covers the always test
-  [ "$(names)" = "DIR" ]
+  [ "$output" = "$(lib_files)" ]
   [[ "$stderr_text" != *"always ->"* ]] || false
 }
 
@@ -358,11 +374,11 @@ mark_always() {
   echo more >>"$R/tests/foundation/helpers/h.bash"
   changed
   [ "$status" -eq 0 ]
-  [ "$output" = "$R/tests/foundation/lib"$'\n'"$R/tests/foundation/integration" ]
+  [ "$output" = "$(both_files)" ]
   [[ "$stderr_text" != *"always ->"* ]] || false
   echo more >>"$R/tests/foundation/fixtures/f.txt"
   touched
-  [ "$output" = "$R/tests/foundation/lib" ]
+  [ "$output" = "$(lib_files)" ]
   [[ "$stderr_text" != *"always ->"* ]] || false
 }
 
