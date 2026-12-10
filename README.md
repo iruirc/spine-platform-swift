@@ -167,7 +167,9 @@ scripts/lint-core-refs.sh . --core "$SPINE_TOOLKIT_CORE"
 
 `changed` runs only the suites the branch touches; the full suite, `scripts/test-foundation.sh all`,
 takes about four minutes and runs before a merge and before a release. Which change needs which
-suite, and why: `tests/foundation/README.md`.
+suite, and why: `tests/foundation/README.md`. Both run one test file at a time. With GNU `parallel`
+installed (`brew install parallel`), `SPINE_TEST_JOBS=<N>` runs N files at once; put
+`export SPINE_TEST_JOBS=<N>` in `~/.zshrc` to keep it.
 
 The foundation suite also checks that the Claude Code and Codex manifests have the same plugin
 identity and release version, and that shared skills contain no runtime-only
