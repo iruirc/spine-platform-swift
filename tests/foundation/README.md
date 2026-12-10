@@ -8,7 +8,10 @@ test that names its skill), and always the ones that read the
 spine-toolkit checkout beside this repository. `touched` with no files takes what the next commit
 would hold, the files that differ from `HEAD` (staged, unstaged and untracked), and says so and runs
 nothing when there are none; a changed `lib/*.bats` runs itself, a fixture runs the whole `lib/`, and
-a helper runs the `lib/` tests that load it, directly or through another helper. A green `all` on an
+a helper runs the `lib/` tests that load it, directly or through another helper. A test file with
+`# changed: always` in its first 10 lines is added to `touched`, `changed` and `verified` whenever at
+least one file changed, even when the change selected nothing, unless the selection is a whole
+directory; it is for cheap checks of the whole tree that no single change selects. A green `all` on an
 unchanged tree records it in `.git/spine-verified-trees`; so does a green `verified`, which runs the
 `changed` selection for what differs from the newest tree there in the history of `HEAD`, plus the
 tests that read the spine-toolkit checkout, and records `<tree> via <that tree>`. A release reads the
@@ -44,6 +47,10 @@ file led to which choice. With nothing changed it runs nothing.
 | `skills/workspace-add/locales/` | `unit` and `integration/workspace-add-incorporate.test.bats`, which reads them |
 | a test file under `lib/` or `integration/` | that file |
 | anything else | `unit` |
+
+Table rule on top of it: a test with the `# changed: always` mark joins every `changed` selection that is
+not already a whole directory, when something changed. `SPINE_TEST_JOBS=N` runs the files of any
+mode N at a time (`bats --jobs N`, needs GNU parallel on `PATH`); unset, it runs them one at a time.
 
 While iterating on one file, run it alone with `bats <file>` and narrow it with
 `bats --filter '<regex>'`.

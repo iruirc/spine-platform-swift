@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+# changed: always
 # The vendored copy of core's lint, run against this repository itself. Core's
 # own suite runs its copy against a fixture; a real platform has something
 # better to check — its own tree.
