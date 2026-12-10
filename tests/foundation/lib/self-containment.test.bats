@@ -29,6 +29,9 @@ setup() {
     # (spine-toolkit) rather than forked; the floor test in review-scope.test.bats
     # checks it resolves there.
     [ "$p" = "conventions/task-ranges.md" ] && continue
+    # The per-machine settings file is ignored by git, so a fresh checkout does not have it; the
+    # README and the docs name it all the same.
+    [ "$p" = "tests/foundation/settings.local.conf" ] && continue
     # bash 3.2's `compgen -G` succeeds on any pattern ending in `/`, existing or not,
     # so the trailing slash has to go before the glob is what decides.
     q="$(printf '%s' "$p" | sed 's/<[^>]*>/*/g')"

@@ -49,8 +49,11 @@ file led to which choice. With nothing changed it runs nothing.
 | anything else | `unit` |
 
 Table rule on top of it: a test with the `# changed: always` mark joins every `changed` selection that is
-not already a whole directory, when something changed. `SPINE_TEST_JOBS=N` runs the files of any
-mode N at a time (`bats --jobs N`, needs GNU parallel on `PATH`); unset, it runs them one at a time.
+not already a whole directory, when something changed. `jobs=N` in
+`tests/foundation/settings.local.conf` (git ignores it), else in the committed
+`tests/foundation/settings.conf`, runs the files of any mode N at a time (`bats --jobs N`, needs GNU
+parallel on `PATH`); `SPINE_TEST_JOBS=N` overrides both for one run. With none set they run one at a
+time.
 
 While iterating on one file, run it alone with `bats <file>` and narrow it with
 `bats --filter '<regex>'`.
