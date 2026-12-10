@@ -1,5 +1,5 @@
 .DS_Store
 .claude/settings.local.json
 .superpowers/
-# Per-machine test runner settings, see tests/foundation/settings.conf.
-/tests/foundation/settings.local.conf
+# Per-machine development settings, see dev.conf.
+/dev.local.conf

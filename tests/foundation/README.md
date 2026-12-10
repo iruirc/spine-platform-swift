@@ -42,18 +42,17 @@ file led to which choice. With nothing changed it runs nothing.
 
 | The change touches | Run |
 |---|---|
-| the `spine-toolkit` checkout beside this one (or `$SPINE_TOOLKIT_CORE`), compared the same way | `unit`: tests under `lib/` read core's files |
+| the `spine-toolkit` checkout beside this one (or the one `toolkit_core` in `dev.local.conf` or `SPINE_TOOLKIT_CORE` names), compared the same way | `unit`: tests under `lib/` read core's files |
 | `templates/workspace/`, `scripts/workspace-docs-regen.zsh`, `tests/foundation/helpers/`, `tests/foundation/fixtures/` | `all` |
 | `skills/workspace-add/locales/` | `unit` and `integration/workspace-add-incorporate.test.bats`, which reads them |
 | a test file under `lib/` or `integration/` | that file |
 | anything else | `unit` |
 
 Table rule on top of it: a test with the `# changed: always` mark joins every `changed` selection that is
-not already a whole directory, when something changed. `jobs=N` in
-`tests/foundation/settings.local.conf` (git ignores it), else in the committed
-`tests/foundation/settings.conf`, runs the files of any mode N at a time (`bats --jobs N`, needs GNU
-parallel on `PATH`); `SPINE_TEST_JOBS=N` overrides both for one run. With none set they run one at a
-time.
+not already a whole directory, when something changed. `jobs=N` in `dev.local.conf` at the plugin
+root (git ignores it), else in the committed `dev.conf`, runs the files of any mode N at a time
+(`bats --jobs N`, needs GNU parallel on `PATH`); `SPINE_TEST_JOBS=N` overrides both for one run.
+With none set they run one at a time.
 
 While iterating on one file, run it alone with `bats <file>` and narrow it with
 `bats --filter '<regex>'`.

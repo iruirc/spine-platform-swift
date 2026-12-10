@@ -75,14 +75,16 @@ EOF
 }
 
 _wsstub_dir="${${(%):-%x}:A:h}"
+source "$_wsstub_dir/../../../scripts/lib/dev-conf.sh"
 
 # spine-toolkit:setup's `work` / `work_link` answers in <root>: the real work-root.sh from the
-# spine-toolkit checkout beside this repo (or $SPINE_TOOLKIT_CORE) writes the `- Work:` line, the
-# link and the ignore line. `skip` leaves the task root to the caller and needs no checkout.
+# spine-toolkit checkout dev_toolkit_core names (toolkit_core, or $SPINE_TOOLKIT_CORE; with
+# neither, the one beside this repo) writes the `- Work:` line, the link and the ignore line.
+# `skip` leaves the task root to the caller and needs no checkout.
 wsstub::work() {
   local root="$1" work="$2" link="${3:-}"
   [[ "$work" == skip ]] && return 0
-  local core="${SPINE_TOOLKIT_CORE:-$_wsstub_dir/../../../../spine-toolkit}"
+  local core="$(dev_toolkit_core)"
   if [[ ! -x "$core/scripts/work-root.sh" ]]; then
     print -u2 "wsstub::work: no spine-toolkit checkout"
     return 3

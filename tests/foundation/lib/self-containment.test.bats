@@ -29,9 +29,6 @@ setup() {
     # (spine-toolkit) rather than forked; the floor test in review-scope.test.bats
     # checks it resolves there.
     [ "$p" = "conventions/task-ranges.md" ] && continue
-    # The per-machine settings file is ignored by git, so a fresh checkout does not have it; the
-    # README and the docs name it all the same.
-    [ "$p" = "tests/foundation/settings.local.conf" ] && continue
     # bash 3.2's `compgen -G` succeeds on any pattern ending in `/`, existing or not,
     # so the trailing slash has to go before the glob is what decides.
     q="$(printf '%s' "$p" | sed 's/<[^>]*>/*/g')"
@@ -82,24 +79,23 @@ setup() {
   # own i18n lint for the same reason.
   hits="$(grep -rnE --exclude-dir=.git --exclude-dir=.superpowers "$pat" "$ROOT" \
             | grep -vE '/\.claude/plugins/(cache|marketplaces)/' || true)"
-  # The suites that look for a sibling checkout of core are the other deliberate
-  # exceptions: each skips rather than dangles when the checkout is absent. So does
-  # the runner's `changed`, which adds unit when that checkout has changes. The Work tests run
-  # setup's real work-root.sh from that checkout through the stub, and skip without it.
-  offenders="$(grep -vF -e 'self-containment.test.bats' -e 'core-refs.test.bats' -e 'forks.test.bats' \
-                        -e 'test-discipline.test.bats' -e 'core-version-skew.test.bats' -e 'review-scope.test.bats' \
-                        -e 'scripts/test-foundation.sh' -e 'helpers/ws-setup-stub.zsh' \
-                        -e 'integration/workspace-init-tasks-docs.test.bats' \
-                        -e 'integration/workspace-init-resume.test.bats' <<<"$hits" || true)"
+  # The other deliberate exceptions name the default place of the spine-toolkit checkout beside
+  # this one: the dev settings reader that resolves it (scripts/lib/dev-conf.sh, which the suites,
+  # the stub and the runner's `changed` read it through), dev.conf's commented toolkit_core example,
+  # the runner's header, and the tests of the reader and the runner. Whatever reads the checkout
+  # skips rather than dangles when it is absent.
+  offenders="$(grep -vF -e 'self-containment.test.bats:' -e '/scripts/test-foundation.sh:' \
+                        -e '/scripts/lib/dev-conf.sh:' -e '/dev.conf:' -e '/lib/dev-conf.test.bats:' \
+                        -e '/lib/test-foundation-stamp.test.bats:' <<<"$hits" || true)"
   [ -z "$offenders" ] || { echo "spine-platform-swift reference(s) to the core tree:"; echo "$offenders"; return 1; }
   # The self-exclusion is otherwise unbounded — a violation added to this file
   # would be invisible. Pin the count: a change here must be re-read.
   n="$(grep -cF 'self-containment.test.bats' <<<"$hits" || true)"
   [ "$n" -eq 3 ] || { echo "self-excluded lines in this file: $n, expected 3"; return 1; }
-  n2="$(grep -cF 'core-refs.test.bats' <<<"$hits" || true)"
-  [ "$n2" -eq 1 ] || { echo "excluded lines for core-refs.test.bats: $n2, expected 1"; return 1; }
-  n3="$(grep -cF 'forks.test.bats' <<<"$hits" || true)"
-  [ "$n3" -eq 1 ] || { echo "excluded lines for forks.test.bats: $n3, expected 1"; return 1; }
+  n2="$(grep -cF '/lib/dev-conf.test.bats:' <<<"$hits" || true)"
+  [ "$n2" -eq 3 ] || { echo "excluded lines for dev-conf.test.bats: $n2, expected 3"; return 1; }
+  n3="$(grep -cF '/lib/test-foundation-stamp.test.bats:' <<<"$hits" || true)"
+  [ "$n3" -eq 1 ] || { echo "excluded lines for test-foundation-stamp.test.bats: $n3, expected 1"; return 1; }
 }
 
 @test "no template ships a copy of core's config" {

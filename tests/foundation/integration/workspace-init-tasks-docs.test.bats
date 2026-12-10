@@ -139,7 +139,11 @@ YML
 
 # The Work layout: the toolkit's work-root.sh writes the `- Work:` line, the link and the ignore line,
 # so these tests run the real one from the spine-toolkit checkout beside this repo.
-work_core() { echo "${SPINE_TOOLKIT_CORE:-$(ws_repo_root)/../spine-toolkit}"; }
+work_core() {
+  # shellcheck source=/dev/null
+  . "$(ws_repo_root)/scripts/lib/dev-conf.sh"
+  dev_toolkit_core
+}
 
 @test "a Work sibling is its own repo with tasks/ inside, declared and ignored" {
   local core="$(work_core)"

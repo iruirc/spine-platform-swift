@@ -162,15 +162,15 @@ scripts/test-foundation.sh changed
 scripts/lint-i18n.sh
 scripts/lint-locales.sh
 scripts/lint-manifest.sh .
-scripts/lint-core-refs.sh . --core "$SPINE_TOOLKIT_CORE"
+scripts/lint-core-refs.sh . --core "$(. scripts/lib/dev-conf.sh && dev_toolkit_core)"
 ```
 
 `changed` runs only the suites the branch touches; the full suite, `scripts/test-foundation.sh all`,
 takes about four minutes and runs before a merge and before a release. Which change needs which
 suite, and why: `tests/foundation/README.md`. Both run one test file at a time. With GNU `parallel`
-installed (`brew install parallel`), `jobs=<N>` in `tests/foundation/settings.local.conf` (git
-ignores it) runs N files at once; `tests/foundation/settings.conf` holds the committed default, and
-`SPINE_TEST_JOBS=<N>` overrides both for one run.
+installed (`brew install parallel`), `jobs=<N>` in `dev.local.conf` at the plugin root (git ignores
+it) runs N files at once; `dev.conf` holds the committed default, and `SPINE_TEST_JOBS=<N>`
+overrides both for one run.
 
 The foundation suite also checks that the Claude Code and Codex manifests have the same plugin
 identity and release version, and that shared skills contain no runtime-only
@@ -178,10 +178,11 @@ identity and release version, and that shared skills contain no runtime-only
 manifests. Codex no longer bundles a plugin validator; validate each changed skill as
 `AGENTS.md` says.
 
-`SPINE_TOOLKIT_CORE` is a checkout of core; the suite falls back to one sitting beside this
-repository, and skips the check when there is none.
+The suite reads a checkout of core: `toolkit_core=<path>` in `dev.local.conf` (relative to the
+plugin root, or absolute), or `SPINE_TOOLKIT_CORE=<path>` for one run; with neither, the one sitting
+beside this repository. A check that needs it skips when there is none.
 
-The five forked scripts under `scripts/` and `conventions/i18n.md` are **adapted forks** of
+The six forked scripts under `scripts/` and `conventions/i18n.md` are **adapted forks** of
 spine-toolkit's, not copies: each records the core file it came from and that file's sha256, and CI
 goes red when the original moves, so a human decides whether the change belongs here.
 `lint-manifest.sh` checks this plugin's manifest against the contract it came from; the suite runs

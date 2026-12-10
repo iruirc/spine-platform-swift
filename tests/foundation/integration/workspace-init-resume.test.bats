@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # --resume: the driver keeps <root>/.workspace-init.state like the skill, and WS_DRIVER_STOP_AT=<step>
 # stops it just before that step runs (exit 75), the way an interruption would.
+# reads SPINE_TOOLKIT_CORE (through dev_toolkit_core)
 load "$(dirname "$BATS_TEST_FILENAME")/../helpers/ws-test-helpers"
 
 setup() {
@@ -119,7 +120,9 @@ tree_hash() { (cd "$1" && find . -type f -not -path '*/.git/*' -not -name '*.pbx
 @test "resume between s02b and s09 finishes the Work repo" {
   # Setup already wrote `- Work: /Work` and `/Work` in s02b; work-root.sh init would refuse a second
   # time, so the resume must render into the ignored Work folder without calling it again.
-  local core="${SPINE_TOOLKIT_CORE:-$(ws_repo_root)/../spine-toolkit}"
+  # shellcheck source=/dev/null
+  . "$(ws_repo_root)/scripts/lib/dev-conf.sh"
+  local core="$(dev_toolkit_core)"
   [ -x "$core/scripts/work-root.sh" ] || skip "no spine-toolkit checkout beside this one"
   local yml="$(ws_fixture_path workspace-yml/tasks-work-sibling.yml)"
   local root="$(ws_mktemp_dir)/ws"

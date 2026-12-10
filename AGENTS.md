@@ -34,11 +34,12 @@ en
   and one version, which `spine-ops: scripts/release.sh` moves in both
 - `CLAUDE.md` — imports `AGENTS.md` for Claude Code
 - `templates/workspace/`, `tests/foundation/`
-- `scripts/` plus `conventions/i18n.md` — six **adapted forks** of core's files, each recording the
+- `scripts/` plus `conventions/i18n.md` — seven **adapted forks** of core's files, each recording the
   core path it came from and that file's sha256. `lint-core-refs.sh`, `lint-locales.sh` and
-  `lint-manifest.sh` differ from core only in comments; `lint-i18n.sh`, `test-foundation.sh` and
-  `conventions/i18n.md` also differ in logic or content, because this plugin has no `claude-md-stub`
-  template, does have an `integration` suite, and has its own orphan-key list. They are not copies —
+  `lint-manifest.sh` differ from core only in comments; `lint-i18n.sh`, `test-foundation.sh`,
+  `scripts/lib/dev-conf.sh` and `conventions/i18n.md` also differ in logic or content, because this
+  plugin has no `claude-md-stub` template, does have an `integration` suite, reads the spine-toolkit
+  checkout beside it, and has its own orphan-key list. They are not copies —
   do not "restore" them to match core. CI goes red when core's original moves, and a human decides
   whether the change belongs here.
 

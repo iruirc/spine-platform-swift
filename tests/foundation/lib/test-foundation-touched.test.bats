@@ -14,9 +14,10 @@ setup() {
   R="$BATS_TEST_TMPDIR/my repo"
   mkdir -p "$BATS_TEST_TMPDIR/empty-core"
   export SPINE_TOOLKIT_CORE="$BATS_TEST_TMPDIR/empty-core"
-  mkdir -p "$R/scripts" "$R/skills/arch-mvvm" "$R/tests/foundation/helpers" "$R/tests/foundation/fixtures" \
+  mkdir -p "$R/scripts/lib" "$R/skills/arch-mvvm" "$R/tests/foundation/helpers" "$R/tests/foundation/fixtures" \
            "$R/tests/foundation/lib" "$R/tests/foundation/integration"
   cp "$ROOT/scripts/test-foundation.sh" "$R/scripts/test-foundation.sh"
+  cp "$ROOT/scripts/lib/dev-conf.sh" "$R/scripts/lib/dev-conf.sh"
   echo a >"$R/scripts/a.sh"
   echo o >"$R/scripts/orphan.sh"
   echo c >"$R/scripts/café.sh"

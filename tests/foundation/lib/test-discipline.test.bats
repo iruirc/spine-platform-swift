@@ -3,11 +3,14 @@
 # plugin says only what core cannot: which boundaries an Apple project has, what
 # resets state, and how a double is made where the language generates none. These
 # tests are what keeps the neutral half from growing back one helpful sentence at a time.
+# reads SPINE_TOOLKIT_CORE (through dev_toolkit_core)
 
 setup() {
   ROOT="$(cd -- "$(dirname -- "$BATS_TEST_FILENAME")/../../.." && pwd)"
   AGENTS="$ROOT/agents"
-  CORE="${SPINE_TOOLKIT_CORE:-$ROOT/../spine-toolkit}"
+  # shellcheck source=/dev/null
+  . "$ROOT/scripts/lib/dev-conf.sh"
+  CORE="$(dev_toolkit_core)"
 }
 
 @test "no agent restates the neutral discipline" {
