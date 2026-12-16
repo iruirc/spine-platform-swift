@@ -7,15 +7,17 @@ setup() {
   ROOT="$(cd -- "$(dirname -- "$BATS_TEST_FILENAME")/../../.." && pwd)"
 }
 
-@test "every workspace command the plugin's text names is a command it ships" {
-  n="$(ls "$ROOT"/commands/workspace-*.md | wc -l | tr -d ' ')"
-  [ "$n" -ge 3 ] || { echo "found $n workspace commands; the scan went vacuous"; return 1; }
+@test "every workspace command the plugin's text names is a skill it ships" {
+  # Each workspace-* command is the skill of that name, /spine-platform-swift:<name>; a command file
+  # of the same name would hide it (command-names.test.bats).
+  n="$(ls -d "$ROOT"/skills/workspace-*/ | wc -l | tr -d ' ')"
+  [ "$n" -ge 3 ] || { echo "found $n workspace skills; the scan went vacuous"; return 1; }
   named="$(cd "$ROOT" && grep -rhoE '`workspace-[a-z-]+\\?[` ]' templates skills agents commands README.md \
     | sed -E 's/^`(workspace-[a-z-]+).*/\1/' | LC_ALL=C sort -u)"
   [ -n "$named" ] || { echo "no workspace command named anywhere; the scan went vacuous"; return 1; }
   missing=""
   while IFS= read -r c; do
-    [ -f "$ROOT/commands/$c.md" ] || missing="$missing $c"
+    [ -f "$ROOT/skills/$c/SKILL.md" ] || missing="$missing $c"
   done <<<"$named"
   [ -z "$missing" ] || { echo "named but not shipped:$missing"; return 1; }
 }

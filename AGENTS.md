@@ -29,7 +29,9 @@ en
 - `skills/` — knowledge skills: `arch-*`, `di-*`, `net-*`, `persistence-*`, `reactive-*`,
   `workspace-*`, `swift-setup`
 - `agents/` — nine `swift-*` Claude Code subagents, named by the manifest's `## Roles` table
-- `commands/` — `/swift-init`, `/workspace-*`
+- `commands/` — `/swift-init`, which hands the request to the `swift-init` agent. The `workspace-*`
+  skills are slash commands of their own, `/spine-platform-swift:<name>`; a command file of a
+  skill's name would hide the skill.
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` — host manifests with one identity
   and one version, which `spine-ops: scripts/release.sh` moves in both
 - `CLAUDE.md` — imports `AGENTS.md` for Claude Code
