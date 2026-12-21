@@ -142,9 +142,9 @@ in it had stopped existing at a server release and nothing noticed for months.
 Plan the drive in capabilities, read off the block for this run's surface: launching needs `launch`,
 reading the screen needs `ui_tree` or `find`, driving a path needs the input capability that names
 each step's motion — `tap`, `type`, `swipe`, or for a pinch or rotation `gesture` and for a press held
-while moving `drag`, and a `swipe` never stands in for either — an assertion needs `assert`, a shot
+while moving `drag`, and a `swipe` never stands in for either; for a finger kept at one point for a time the scenario sets `hold`, and neither `drag` nor `tap` stands in for it — an assertion needs `assert`, a shot
 for the record needs `screenshot`, a clean first run needs `reset_state`, and finishing needs `stop`. A check whose capability the block does not name is a check
-you defer — it goes through `## Does this check need a person?`, and a case it yields names the missing capability as its stated reason.
+you defer — it goes through `## Does this check need a person?`, and a case it yields names the missing capability as its stated reason. The screen cannot be read while a finger is held: what it shows after the release is read as usual, and what it shows during the hold is read off a recording, frame by frame, which needs `video` as well — without `video` that check is deferred and names `video` as its missing capability.
 
 The table is a **ceiling, never a floor**. If the driver can report its own composition at run time,
 its `## Procedure` says so and names the call; that answer may narrow what the table says and may never
@@ -244,7 +244,7 @@ capabilities rather than in calls:
 
 1. `launch` — the app, by bundle id. XcodeBuildMCP's `get_app_bundle_id` gives you the id.
 2. `ui_tree` — read the screen as text first; an image costs many times more for the same answer.
-3. `tap` / `type` / `swipe` / `gesture` / `drag` — drive the scenario, each step by its own motion.
+3. `tap` / `type` / `swipe` / `gesture` / `drag` / `hold` — drive the scenario, each step by its own motion.
 4. `assert` — the key element present, or gone, at each point the scenario turns on it.
 5. `screenshot` — one, at the success endpoint, for the record: saved into the folder that `<core root>/scripts/evidence.sh raw <task_path>/validation-evidence/<timestamp>/` prints, viewed, then kept with `<core root>/scripts/evidence.sh keep-image <task_path>/validation-evidence/<timestamp>/raw/<image> <task_path>/validation-evidence/<timestamp>/` when nothing secret is on screen (path under `## UI Smoke`).
 6. `stop` — leave nothing running.

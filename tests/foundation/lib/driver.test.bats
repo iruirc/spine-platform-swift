@@ -43,9 +43,10 @@ setup() {
   # 2.56.0: core adds the directions answer to setup, which swift-init and workspace-init pass,
   # and defines <Tasks>, the configurable task root, which the agents and skills now name.
   # 2.66.0: core reads the `- Link:` lines of ## Paths, which workspace-init writes for a Docs symlink.
+  # 2.78.0: core's driver vocabulary has hold, which the validator plans a held finger with.
   run python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["dependencies"]; print([x["version"] for x in d if x["name"]=="spine-toolkit"][0])' "$ROOT/.claude-plugin/plugin.json"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$output" = ">=2.66.0 <3" ] || { echo "floor: $output"; return 1; }
+  [ "$output" = ">=2.78.0 <3" ] || { echo "floor: $output"; return 1; }
 }
 
 @test "the vendored manifest lint is the copy that knows the Driver block" {
@@ -151,6 +152,15 @@ setup() {
   grep -qF '`gesture`' "$V" || { echo "gesture not named"; return 1; }
   grep -qF '`drag`' "$V" || { echo "drag not named"; return 1; }
   grep -qF 'never stands in for either' "$V" || { echo "no swipe stand-in rule"; return 1; }
+}
+
+@test "the validator plans a finger kept at one point as hold, and reads the screen during it off a video" {
+  # A held finger planned as a tap passes a step nothing held; the screen cannot be read mid-hold.
+  V="$ROOT/agents/swift-validator.md"
+  grep -qF 'for a finger kept at one point for a time the scenario sets `hold`, and neither `drag` nor `tap` stands in for it' "$V" || { echo "no hold rule"; return 1; }
+  grep -qF 'what it shows during the hold is read off a recording, frame by frame, which needs `video` as well' "$V" || { echo "no video rule"; return 1; }
+  grep -qF 'names `video` as its missing capability' "$V" || { echo "no deferral reason"; return 1; }
+  grep -qF '`tap` / `type` / `swipe` / `gesture` / `drag` / `hold`' "$V" || { echo "drive step lacks hold"; return 1; }
 }
 
 @test "the validator looks a hyphenated prefix up the way Codex names it" {
