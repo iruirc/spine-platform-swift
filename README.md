@@ -138,8 +138,8 @@ through it, or invoked by name by an agent.
 
 ## Requirements
 
-- `spine-toolkit` `>=2.66.0 <3`, declared as a dependency in `plugin.json`; 2.66.0 is the release that
-  reads the `- Link:` lines of `## Paths`, which `workspace-init` writes for a `Docs` symlink; it also carries `<Tasks>`, the configurable task root the agents name (the task-settings convention of `spine-toolkit`).
+- `spine-toolkit` `>=2.78.0 <3`, declared as a dependency in `plugin.json`; 2.78.0 is the release that
+  adds `hold` to the driver vocabulary, which the validator plans a held finger with; it also carries the `- Link:` lines of `## Paths`, which `workspace-init` writes for a `Docs` symlink, and `<Tasks>`, the configurable task root the agents name (the task-settings convention of `spine-toolkit`).
   An installed core outside that range is not a warning: the host demotes this plugin and it does
   not load at all — no agents, no skills, no manifest.
 - The workspace skills need `yq` v4+ (`brew install yq`). `gh` is optional, needed only for
