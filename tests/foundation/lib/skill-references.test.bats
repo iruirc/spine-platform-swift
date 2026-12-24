@@ -109,7 +109,7 @@ section_cells() {
 
 @test "a section reference names an H2 of the SKILL.md it points to" {
   # The form is `<skill>` → "<H2>". An agent follows it to that heading, so the heading must exist.
-  refs="$(grep -rnoE '`[a-z0-9-]+` → "[^"]+"' "$ROOT/skills" "$ROOT/agents" "$ROOT/commands" || true)"
+  refs="$(grep -rnoE '`[a-z0-9-]+` → "[^"]+"' "$ROOT/skills" "$ROOT/agents" || true)"
   n="$(grep -c . <<<"$refs" || true)"
   [ "$n" -ge 15 ] || { echo "found $n section references, expected at least 15"; return 1; }
   bad=""
@@ -130,6 +130,6 @@ section_cells() {
   [ "$n" -ge 25 ] || { echo "found $n skills; the scan went vacuous"; return 1; }
   hits="$(cd "$ROOT" && grep -rnE \
     "\`($names)\`,? \(?[\"«][^\"»]+[\"»]|[\"«][^\"»]+[\"»]( section| archetype)? (in|of) (the )?\`($names)\`" \
-    skills agents commands || true)"
+    skills agents || true)"
   [ -z "$hits" ] || { echo "$hits"; return 1; }
 }

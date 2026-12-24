@@ -1,0 +1,4 @@
+interface:
+  display_name: "Swift Init"
+  short_description: "Create a new Swift app or SPM package"
+  default_prompt: "Use $swift-init to create a new Swift project."

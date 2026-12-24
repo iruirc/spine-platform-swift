@@ -27,11 +27,12 @@ en
   `## Axes`, `## Heuristics`, `## Topics`, `## Entrypoints`, and `## Driver`, which this
   platform declares. Everything core knows about Swift arrives here.
 - `skills/` — knowledge skills: `arch-*`, `di-*`, `net-*`, `persistence-*`, `reactive-*`,
-  `workspace-*`, `swift-setup`
+  `workspace-*`, `swift-setup`, `swift-init`
 - `agents/` — nine `swift-*` Claude Code subagents, named by the manifest's `## Roles` table
-- `commands/` — `/swift-init`, which hands the request to the `swift-init` agent. The `workspace-*`
-  skills are slash commands of their own, `/spine-platform-swift:<name>`; a command file of a
-  skill's name would hide the skill.
+- there is no commands folder: every slash command is a skill of its own, `/spine-platform-swift:<name>`,
+  and a command file of a skill's name would hide the skill. `skills/swift-init` runs the `swift-init` agent
+  in Claude Code; in Codex it follows that agent's file in the main context, since only the root
+  thread there may ask the user.
 - `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` — host manifests with one identity
   and one version, which `spine-ops: scripts/release.sh` moves in both
 - `CLAUDE.md` — imports `AGENTS.md` for Claude Code
@@ -82,7 +83,7 @@ which the self-containment guard rejects.
   through a host-specific environment variable.
 - `agents/` are Claude Code subagents; in Codex the orchestrator hands an agent's file to
   `spawn_agent` as its role instructions (`runtimes/codex-cli.md` of spine-toolkit), so keep them
-  free of anything only Claude Code has. `commands/` are Claude Code only.
+  free of anything only Claude Code has.
 - The Codex manifest intentionally omits the Claude dependency declaration: the user installs
   `spine-toolkit` beside this plugin. A skill that only `spine-toolkit` or a Claude Code component
   can drive carries `policy.allow_implicit_invocation: false` in its `skills/<name>/agents/openai.yaml`
