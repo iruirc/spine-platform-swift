@@ -42,7 +42,7 @@ and reads the rest from there. Editing it by hand is how you move an already-con
 a different platform; on a project with no config yet, run `/setup` instead — hand-writing only
 this block leaves every other block the orchestrator reads missing.
 
-A project from scratch is this plugin's own command: `/swift-init` creates an iOS/macOS app or an
+A project from scratch is this plugin's own skill: `/swift-init` creates an iOS/macOS app or an
 SPM package and hands the answers it collected to spine-toolkit's setup, which writes both
 `CLAUDE.md` and the toolkit config and offers the task root.
 
@@ -51,7 +51,7 @@ SPM package and hands the answers it collected to spine-toolkit's setup, which w
 Install it from the `spine` marketplace together with `spine-toolkit` — the commands are in
 [spine-toolkit's README](https://github.com/iruirc/spine-toolkit#codex-cli). Codex gets the whole plugin: `spine-toolkit` dispatches its agents as
 Codex subagents, its knowledge skills are available, and `runtimes/codex-cli/rules/` carries the
-build and device rules `$spine-toolkit:setup` writes into the project. `/swift-init` and `workspace-init` are Claude Code commands; in Codex, start from an existing project or workspace.
+build and device rules `$spine-toolkit:setup` writes into the project. `$spine-platform-swift:swift-init` creates a project from scratch there too. `workspace-init` is for Claude Code; in Codex, start from an existing workspace.
 
 Codex caches a plugin by version. To pick up a change at an unchanged version, refresh the
 marketplace and reinstall: `codex plugin marketplace upgrade`, then

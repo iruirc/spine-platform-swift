@@ -18,8 +18,8 @@ It is reached through the `setup` row of spine-platform-swift's manifest `## Ent
 whole binding; core never hardcodes this skill's name.
 
 The skill does NOT create an Xcode project, does NOT modify Swift code, and does NOT start any
-workflow. To generate a project from scratch, use the `@spine-platform-swift:swift-init` agent (via the
-`/swift-init` slash command).
+workflow. To generate a project from scratch, use the
+`spine-platform-swift:swift-init` skill, which runs the agent of the same name.
 
 ## Language Resolution
 

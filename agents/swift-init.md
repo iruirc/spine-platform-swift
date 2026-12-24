@@ -268,6 +268,7 @@ If any grep matches outside `DI/AppDependencyContainer.swift` or `DI/Registratio
 
 ## What NOT to Generate Without Explicit Request
 
+- Features the project description mentions. "A notes app" names the project and helps the user choose a stack; the scaffold still holds one placeholder screen, or one placeholder public API in a package. The features come later, as tasks
 - Docker / Dockerfile / docker-compose
 - CI/CD pipelines (`.github/workflows/`, `.gitlab-ci.yml`)
 - Fastlane

@@ -11,6 +11,6 @@ setup() {
   n="$(ls "$ROOT"/skills/*/SKILL.md | wc -l | tr -d ' ')"
   [ "$n" -ge 25 ] || { echo "found $n SKILL.md files; the scan went vacuous"; return 1; }
   hits="$(cd "$ROOT" && grep -rnE --exclude='*.zsh' 'Cluster [0-9]|P-rule' \
-    skills agents commands templates README.md || true)"
+    skills agents templates README.md || true)"
   [ -z "$hits" ] || { echo "$hits"; return 1; }
 }

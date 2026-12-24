@@ -45,7 +45,7 @@ report_mentions() {
     for block in Language Mode Progress Scale Reporting Validation Docs Budgets Models Effort; do
       report_mentions "$block" "$f" || return 1
     done
-  done < <(find "$ROOT/skills" "$ROOT/agents" "$ROOT/conventions" "$ROOT/commands" "$ROOT/tests" \
+  done < <(find "$ROOT/skills" "$ROOT/agents" "$ROOT/conventions" "$ROOT/tests" \
              -name '*.md' -o -name '*.bash')
   [ "$n" -ge 30 ] || { echo "scanned $n file(s), expected at least 30"; return 1; }
 }

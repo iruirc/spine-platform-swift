@@ -12,7 +12,7 @@ setup() {
   # of the same name would hide it (command-names.test.bats).
   n="$(ls -d "$ROOT"/skills/workspace-*/ | wc -l | tr -d ' ')"
   [ "$n" -ge 3 ] || { echo "found $n workspace skills; the scan went vacuous"; return 1; }
-  named="$(cd "$ROOT" && grep -rhoE '`workspace-[a-z-]+\\?[` ]' templates skills agents commands README.md \
+  named="$(cd "$ROOT" && grep -rhoE '`workspace-[a-z-]+\\?[` ]' templates skills agents README.md \
     | sed -E 's/^`(workspace-[a-z-]+).*/\1/' | LC_ALL=C sort -u)"
   [ -n "$named" ] || { echo "no workspace command named anywhere; the scan went vacuous"; return 1; }
   missing=""
