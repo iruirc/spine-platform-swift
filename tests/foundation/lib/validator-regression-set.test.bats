@@ -130,8 +130,29 @@ setup() {
   grep -qF 'Failures that are all `known` leave PASSED' <<<"$flakes" || { echo "all-known is not PASSED"; return 1; }
 }
 
-@test "a failure inside the task is FAILED bar a TEST task's added tests, and the registry is an input" {
-  grep -qF "A failure inside the task, a TEST task's added tests aside, is FAILED, whatever the registry says." "$V" || { echo "the inside rule drops the TEST exception"; return 1; }
+@test "known failures inside the task follow core's rule, and FAILED leaves out the known and the accepted" {
+  grep -qF 'judged by core'"'"'s rule, `spine-toolkit:phase-verification` → "Known failures inside the task"' "$V" || { echo "no pointer to core's subsection"; return 1; }
+  local section
+  section="$(sed -n '/^### Known failures inside the task/,/^### FEATURE/p' "$V")"
+  grep -qF 'This agent restates none of it.' <<<"$section" || { echo "the section does not leave the rule to core"; return 1; }
+  grep -qF "Owner's consent, recorded by the orchestrator:" <<<"$section" || { echo "the consent is not recognised"; return 1; }
+  grep -qF 'a scheme, a test plan or a host project that runs the whole module' <<<"$section" || { echo "no platform source of a way to run"; return 1; }
+  for t in '## Known inside the task' 'known_inside:' 'rerun_with:' 'repeatable:' '--kind failed' '**Rerun with:**' \
+    '{repository, module, test, entry, outcome, message}' '{repository, module, how, why}'; do
+    grep -qF -- "$t" "$V" || { echo "lacks: $t"; return 1; }
+  done
+  grep -qF 'On FAILED with `repeatable: true`' "$V" || { echo "the failed tips are not tied to repeatable"; return 1; }
+  grep -qF 'entry whose test passed in an ordinary run is the line `KF-<N> no longer fails`' "$V" || { echo "no longer fails is not for an ordinary run"; return 1; }
+  if grep -qF 'whatever the registry says' "$V"; then echo "the old inside rule is back"; return 1; fi
+  local failed rule2
+  failed="$(grep -F -- '- **FAILED** —' "$V")"
+  grep -qF 'gives it neither `known` nor `accepted`' <<<"$failed" || { echo "FAILED still covers a known or accepted failure"; return 1; }
+  rule2="$(grep -F '2. **Never falsify a verdict.**' "$V")"
+  grep -qF '`### Known failures inside the task` for one inside it' <<<"$rule2" || { echo "rule 2 ignores the inside rule"; return 1; }
+}
+
+@test "a failure inside the task leaves a TEST task's added tests aside, and the registry is an input" {
+  grep -qF "A failing test inside the task, a TEST task's added tests aside, is judged by" "$V" || { echo "the inside rule drops the TEST exception"; return 1; }
   grep -qF 'the file the brief gives in `known_failures`' "$V" || { echo "the registry is not the brief's field"; return 1; }
   grep -qF '5. The registry of known failures' "$V" || { echo "the registry is not in the inputs"; return 1; }
 }
