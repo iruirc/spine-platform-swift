@@ -44,9 +44,10 @@ setup() {
   # and defines <Tasks>, the configurable task root, which the agents and skills now name.
   # 2.66.0: core reads the `- Link:` lines of ## Paths, which workspace-init writes for a Docs symlink.
   # 2.78.0: core's driver vocabulary has hold, which the validator plans a held finger with.
+  # 2.82.0: core judges a known failure inside the task and prints the [FAILED_COMMIT] lines, `tips --kind failed`, which the validator follows and writes.
   run python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))["dependencies"]; print([x["version"] for x in d if x["name"]=="spine-toolkit"][0])' "$ROOT/.claude-plugin/plugin.json"
   [ "$status" -eq 0 ] || { echo "$output"; return 1; }
-  [ "$output" = ">=2.78.0 <3" ] || { echo "floor: $output"; return 1; }
+  [ "$output" = ">=2.82.0 <3" ] || { echo "floor: $output"; return 1; }
 }
 
 @test "the vendored manifest lint is the copy that knows the Driver block" {
