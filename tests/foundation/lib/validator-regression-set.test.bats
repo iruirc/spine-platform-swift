@@ -157,6 +157,11 @@ setup() {
   grep -qF '5. The registry of known failures' "$V" || { echo "the registry is not in the inputs"; return 1; }
 }
 
+@test "the profile rules allow what core's two subsections allow, and TEST names both" {
+  [ "$(grep -cE '^- \*\*`test_sim`\*\* .*mandatory.*bar what the two subsections above allow' "$V")" -eq 3 ] || { echo "FEATURE, BUG and REFACTOR do not all allow what core's subsections allow"; return 1; }
+  [ "$(grep -F 'a failing test the task did not add' "$V" | grep -cF '`### Known failures inside the task`')" -eq 2 ] || { echo "a TEST task's other failing tests are not sent to the inside rule"; return 1; }
+}
+
 @test "a null rerun runs every module of the set that no carried source covers" {
   grep -qF 'With `rerun` null or absent, run every module of the set that no carried source covers' "$V" || { echo "no null-rerun rule"; return 1; }
   ! grep -qF 'run the whole set' "$V" || { echo "still runs the whole set"; return 1; }

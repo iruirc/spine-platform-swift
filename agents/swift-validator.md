@@ -180,19 +180,19 @@ A project script that runs the whole workspace is not Validation's: run it only 
 
 ### Failures outside the task
 
-A failing test that does not reach what the task changed is classified by core's rule, `spine-toolkit:phase-verification` → "Failures outside the task": it holds when a failure is outside the task, the registry it matches, the retry (the failed classes only, in a separate run, up to 3 times), the status each case gives and the order of statuses. This agent restates none of it. The registry is the file the brief gives in its `known_failures` field; a missing file is an empty registry, and you never write it. A failure outside the task is a row of `## Outside the task` in `Validation.md`, in the form of `spine-toolkit:task-documents` → "Validation.md", and an item of `outside_failures` in the return. A `permanent` entry whose test passed in an ordinary run is the line `KF-<N> no longer fails` under that table and its ID is in `known_failures_cleared`; an ordinary run is what core calls one, never a proof run or a way the owner agreed to. Every profile below applies this subsection and the next to its `test_sim` suites.
+A failing test that does not reach what the task changed is classified by core's rule, `spine-toolkit:phase-verification` → "Failures outside the task": it holds when a failure is outside the task, the registry it matches, the retry (the failed classes only, in a separate run, up to 3 times), the status each case gives and the order of statuses. This agent restates none of it. The registry is the file the brief gives in its `known_failures` field; a missing file is an empty registry, and you never write it. A failure outside the task is a row of `## Outside the task` in `Validation.md`, in the form of `spine-toolkit:task-documents` → "Validation.md", and an item of `outside_failures` in the return. A `permanent` entry whose test passed in an ordinary run is the line `KF-<N> no longer fails` under that table and its ID is in `known_failures_cleared`. Every profile below applies this subsection and the next to its `test_sim` suites.
 
 ### Known failures inside the task
 
 A failing test inside the task, a TEST task's added tests aside, is judged by core's rule, `spine-toolkit:phase-verification` → "Known failures inside the task": it holds when a registry entry explains a failure, what proves a `permanent` one, what the owner's consent covers, the status each case gives and when a repeat is offered. This agent restates none of it. In the brief, the consent is the sentences that begin "Owner's consent, recorded by the orchestrator:". A failure the rule gives an outcome is a row of `## Known inside the task` in `Validation.md`, in the form of `spine-toolkit:task-documents` → "Validation.md", and an item of `known_inside` in the return. What this platform adds:
 
 - a way to run a module, for `rerun_with`, comes from a scheme, a test plan or a host project that runs the whole module;
-- a module the consent names a way for runs that way, in place of the command `### Regression set`, item 4, gives it.
+- the way the consent names replaces the command `### Regression set`, item 4, gives the module.
 
 ### FEATURE
 
 - **`build_sim`** — mandatory. Project must compile cleanly. Warnings allowed but reported.
-- **`test_sim`** — mandatory. Every suite of the regression set must pass (unit + integration).
+- **`test_sim`** — mandatory. Every suite of the regression set must pass (unit + integration), bar what the two subsections above allow.
 - **Driving the app** — mandatory **if the feature has a UI layer** (SwiftUI/UIKit views, screens, navigation). Skipped only for purely domain/infrastructure features. Needs `launch` and one of `ui_tree` / `find`, plus whatever input the happy path uses. Per check, not all-or-nothing: a step whose capability is missing is deferred through `## Does this check need a person?` while the rest still runs. Read the tree before reaching for a screenshot — it is text, and roughly ten times cheaper. Establish that:
   - the app launches without crash,
   - the new screen/feature is reachable via the documented entry point,
@@ -201,19 +201,19 @@ A failing test inside the task, a TEST task's added tests aside, is judged by co
 ### BUG
 
 - **`build_sim`** — mandatory.
-- **`test_sim`** — mandatory (regression: no test of the regression set may break; new regression test for the bug, if present, must pass).
+- **`test_sim`** — mandatory (regression: no test of the regression set may break, bar what the two subsections above allow; new regression test for the bug, if present, must pass).
 - **Driving the app** — **mandatory regardless of layer**, unless `drive_app` resolves to `off`, the driver is in one of its three non-working states, or this project produces no running app to drive at all — an SPM library has none, and no driver can be pointed at one. Each of the three turns the replay into a manual check. Replay the reproduction scenario from `Reproduce.md` step by step and compare observed behavior to the "expected after fix" section. **BUG is atomic**, unlike every other profile: a replay is a sequence, not a set of independent checks, so one step whose capability is missing ends the whole replay — all of it goes to `ManualChecks.md` and `reproduction_status` is `deferred-manual`. Half a replay gives you the right to claim nothing. When it does run, output an explicit statement: "the bug no longer reproduces" / "the bug still reproduces" / "reproduction inconclusive — <reason>". On a re-run whose commits miss the scenario's path the replay is carried from the last green Validation: return its status as it was (`fixed` only if that Validation replayed, otherwise `deferred-manual`) and name that Validation with its HEAD under `## Scope`; when they reach the path, the replay runs as described.
 
 ### REFACTOR
 
-- **`test_sim`** — mandatory. Every pre-existing test of the regression set must pass **without modification**. If any test was edited as part of the refactor, that is itself a finding (refactor should preserve behavior; touching tests means behavior changed).
+- **`test_sim`** — mandatory. Every pre-existing test of the regression set must pass, bar what the two subsections above allow, and **without modification**. If any test was edited as part of the refactor, that is itself a finding (refactor should preserve behavior; touching tests means behavior changed).
 - **`build_sim`** — optional (covered by `test_sim` running successfully, since tests can't run without a build). Run only if `test_sim` fails for a non-test reason (e.g. compile error in a target not covered by tests).
 - **Driving the app** — **only when UI-layer code was touched**. Smoke-check the affected screen(s) for visual regressions: layout intact, no missing labels/buttons, key interactions still work. `ui_tree` answers the structural half; a pixel comparison needs `visual_baseline`, and where the block does not name it the visual half defers like any other uncovered check — it goes through `## Does this check need a person?`: when the diff changes the screen and it needs a person, a case in `ManualChecks.md` naming the missing capability, and its title in `manual_checks:`; otherwise a `## Not covered` line. Say in `## Scope` that the smoke-check was structural, rather than implying more.
 
 ### TEST
 
 - **`test_sim`** — mandatory, for each suite of the regression set. Every test the Write stage added (named per phase in `Plan.md`, landed in that phase's commit) must pass on the first run.
-- **Flaky detection** — a test the task added: if it fails on the first run but the scope says it should pass, re-run the failing test **up to 3 times**. Record fail rate (e.g. `2/3 runs`). A test that flaps is FLAKY, not FAILED. This is for the tests the task added only: a failing test the task did not add goes by `### Failures outside the task`.
+- **Flaky detection** — a test the task added: if it fails on the first run but the scope says it should pass, re-run the failing test **up to 3 times**. Record fail rate (e.g. `2/3 runs`). A test that flaps is FLAKY, not FAILED. This is for the tests the task added only: a failing test the task did not add goes by `### Failures outside the task` or `### Known failures inside the task`.
 - **`build_sim`** — implicit (test_sim builds first).
 - **Driving the app** — optional. Only for UI tests that need visual verification.
 
@@ -264,7 +264,7 @@ was for is deferred through `## Does this check need a person?`. Never leave the
 
 ## Flaky Detection (TEST profile)
 
-When a test the task added fails on first run (a failing test the task did not add is not this section's: see `### Failures outside the task`):
+When a test the task added fails on first run (a failing test the task did not add is not this section's: see `### Failures outside the task` and `### Known failures inside the task`):
 
 ```
 attempt 1: FAILED — <assertion>
@@ -299,7 +299,7 @@ This is a hard contract with the `workflow-*` profiles and the orchestrator. Sam
 Semantics:
 
 - **PASSED** — every mandatory step either ran or was deferred with its reason named, build is clean (warnings tolerated), all tests passed bar the failures outside the task that `### Failures outside the task` gives PASSED and the failures inside it that `### Known failures inside the task` gives `known` or `accepted`, and for BUG profile the reproduction scenario no longer reproduces or was deferred. A deferred check never lowers the verdict; a check that errored out is not deferred, it is FAILED.
-- **PASSED_WITH_FLAKES** — what PASSED says, and at least one failure outside the task, with no registry entry, failed and then passed on its retry (`outcome` `flaky`); every other failure is `known`, or is inside the task and `known` or `accepted`. The failures are named in `## Outside the task` and in `outside_failures`; nothing is hidden. Failures that are all `known` leave PASSED, as core's table gives it. A failure inside the task that is `known` or `accepted` never turns PASSED into PASSED_WITH_FLAKES.
+- **PASSED_WITH_FLAKES** — what PASSED says, and at least one failure outside the task, with no registry entry, failed and then passed on its retry (`outcome` `flaky`); every other failure is `known`, or is inside the task and `known` or `accepted`. The failures are named in `## Outside the task` and in `outside_failures`; nothing is hidden. Failures that are all `known` leave PASSED, as core's table gives it.
 - **FAILED** — at least one mandatory step did not run, or the build or the reproduction failed, or a test failed inside the task and `### Known failures inside the task` gives it neither `known` nor `accepted`, or a failure outside the task stayed red on its retry.
 - **FLAKY** — TEST-profile only; a test the task added showed non-deterministic results across re-runs. A failure outside the task is never FLAKY.
 
